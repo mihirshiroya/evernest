@@ -1,3 +1,4 @@
+import Review from "./Review";
 import Voice from "./Voice";
 import Explore from "./Explore";
 import { risk } from "./library";
@@ -7,10 +8,11 @@ import React from "react";
 import { Alert } from "react-native";
 import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
-export function Settings({ api, user, exit, t, title, btn }) {
+export function Settings({ api, user, exit, t, title, btn, ...rest }) {
   const remove = "Delete account|खाता हटाएँ|ખાતું કાઢો";
   return (
     <>
+      <Review {...{ api, t, title, btn, ...rest }} />
       {title("My account|मेरा खाता|મારું ખાતું")}
       {btn(
         "Share private export|निजी डेटा साझा करें|ખાનગી માહિતી શેર કરો",

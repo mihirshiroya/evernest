@@ -2,9 +2,18 @@ import React, { useEffect, useState } from "react";
 import { View, Alert } from "react-native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import * as Speech from "expo-speech";
-import { routines } from "./library";
-export default function Explore({ t, title, txt, btn, row, card }) {
+import { routines as defaults } from "./library";
+export default function Explore({ api, t, title, txt, btn, row, card }) {
   const [i, set] = useState(0);
+  const [published, update] = useState([]);
+  useEffect(() => {
+    api("content")
+      .then(({ items }) =>
+        update(items.filter((x) => x.status === "published")),
+      )
+      .catch(() => {});
+  }, []);
+  const routines = [...defaults, ...published.map((x) => [x.heading, x.guide])];
   const sound = useAudioPlayer(require("./shore.wav"));
   const { playing } = useAudioPlayerStatus(sound);
   useEffect(
@@ -23,11 +32,18 @@ export default function Explore({ t, title, txt, btn, row, card }) {
     <>
       {title("Explore|खोजें|શોધો")}
       <View style={row}>
-        {routines.map(([name], n) => btn(name, () => set(n), i === n))}
+        {routines.map(([name], n) => btn(name, () => set(n), i === n, n))}
       </View>
       <View style={card}>
         {title(routines[i][0])}
         {txt(routines[i][1])}
+        {i >= defaults.length &&
+          txt(
+            published[i - defaults.length].reviewer +
+              " · " +
+              published[i - defaults.length].reviewed +
+              " UTC",
+          )}
         {i > 0 &&
           i < 5 &&
           txt(

@@ -52,6 +52,7 @@ async function start(dir = ".data") {
     "CREATE TABLE IF NOT EXISTS voices(id TEXT REFERENCES users ON DELETE CASCADE, stamp INTEGER, payload TEXT, PRIMARY KEY(id,stamp))",
   );
   const family = require("./family")(db, open, seal);
+  const content = require("./content")(db);
   const alerts = require("./alerts")(db, open);
   const app = await NestFactory.create(App, {
     logger: false,
@@ -185,6 +186,8 @@ async function start(dir = ".data") {
       }
       case "/alerts":
         return alerts.register(sid, b, res);
+      case "/content":
+        return content(u.id, b, res);
       case "/family":
         return family(u.id, b, res);
       case "/me":

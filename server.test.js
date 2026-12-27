@@ -167,3 +167,32 @@ test("check-in notifications use live grants, omit identifying content and dedup
   await a.tick(new Date("2026-01-02T15:00Z"));
   assert.deepEqual(messages, ["Check your family updates"]);
 });
+test("content needs a distinct expert, three languages and an audit trail", () => {
+  const db = new (require("node:sqlite").DatabaseSync)(":memory:");
+  db.exec(
+    "CREATE TABLE users(id TEXT PRIMARY KEY);INSERT INTO users VALUES('a'),('b'),('c')",
+  );
+  const staff = {},
+    service = require("./content")(db, staff);
+  function call(id, b = {}) {
+    return service(id, b, {
+      json: (x) => x,
+      status: (s) => ({ json: () => s }),
+    });
+  }
+  const author = call("a").ref,
+    expert = call("b").ref;
+  const draft = { action: "submit", heading: "A|B|C", guide: "1|2|3" };
+  assert.equal(call("c", draft), 403);
+  staff[author] = { role: "author" };
+  assert.equal(call("a", { ...draft, guide: "missing" }), 403);
+  const { id } = call("a", draft).items[0];
+  assert.equal(call("c").items.length, 0);
+  staff[author] = staff[expert] = { role: "expert", name: "Reviewer" };
+  assert.equal(call("a", { id, action: "approve" }), 403);
+  call("b", { id, action: "approve" });
+  assert.equal(call("c").items[0].reviewer, "Reviewer");
+  call("b", { id, action: "withdraw" });
+  assert.equal(call("c").items.length, 0);
+  assert.equal(db.prepare("SELECT count(*) n FROM audit").get().n, 3);
+});
