@@ -8,7 +8,15 @@ CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY,author TEXT,heading
 CREATE TABLE IF NOT EXISTS audit(activity INTEGER,actor TEXT,event TEXT,stamp TEXT);
 CREATE TRIGGER IF NOT EXISTS submit_log AFTER INSERT ON activities BEGIN INSERT INTO audit VALUES(NEW.id,NEW.author,'submit',datetime('now'));END;`);
   const q = (s) => db.prepare(s);
-  return (id, b, res) => {
+  if (
+    !q("PRAGMA table_info(activities)")
+      .all()
+      .some((column) => column.name === "premium")
+  )
+    db.exec(
+      "ALTER TABLE activities ADD COLUMN premium INTEGER NOT NULL DEFAULT 0",
+    );
+  return (id, b, res, plan = "free") => {
     q("INSERT OR IGNORE INTO identities VALUES(?,?)").run(id, randomUUID());
     const { ref } = q("SELECT ref FROM identities WHERE id=?").get(id);
     const { role, name } = staff[ref] || {};
@@ -20,11 +28,9 @@ CREATE TRIGGER IF NOT EXISTS submit_log AFTER INSERT ON activities BEGIN INSERT 
     if (b.action === "submit") {
       if (role !== "author" || !valid(b.heading, 90) || !valid(b.guide, 1500))
         return fail();
-      q("INSERT INTO activities(author,heading,guide) VALUES(?,?,?)").run(
-        ref,
-        b.heading,
-        b.guide,
-      );
+      q(
+        "INSERT INTO activities(author,heading,guide,premium) VALUES(?,?,?,?)",
+      ).run(ref, b.heading, b.guide, b.premium === true ? 1 : 0);
     } else if (b.action) {
       if (
         role !== "expert" ||
@@ -65,8 +71,8 @@ CREATE TRIGGER IF NOT EXISTS submit_log AFTER INSERT ON activities BEGIN INSERT 
       }
     }
     const items = q(
-      "SELECT id,heading,guide,status,reviewer,reviewed FROM activities WHERE status='published' OR ?='expert' OR author=? ORDER BY id DESC",
-    ).all(role || "", ref);
+      "SELECT id,heading,guide,status,reviewer,reviewed,premium FROM activities WHERE (status='published' AND (premium=0 OR ?=1)) OR ?='expert' OR author=? ORDER BY id DESC",
+    ).all(["premium", "family"].includes(plan) ? 1 : 0, role || "", ref);
     return res.json({ ref, role, items });
   };
 };

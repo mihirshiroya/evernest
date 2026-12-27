@@ -220,8 +220,22 @@ async function start(dir = ".data", provider = require("./identity")()) {
         } catch {
           return fail(503);
         }
-      case "/content":
-        return content(u.id, b, res);
+      case "/content": {
+        const paid = sql(
+          "SELECT 1 FROM activities WHERE premium=1 AND status='published' LIMIT 1",
+        ).get();
+        const account = paid
+          ? await billing(u.id).catch(() => ({ plan: "free" }))
+          : { plan: "free" };
+        if (
+          !sql("SELECT 1 FROM sessions WHERE sid=? AND expiry>?").get(
+            sid,
+            Date.now(),
+          )
+        )
+          return fail(401);
+        return content(u.id, b, res, account.plan);
+      }
       case "/family":
         return family(u.id, b, res);
       case "/me":

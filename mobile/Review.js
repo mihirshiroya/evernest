@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 export default function Review({ api, run, btn, title, txt, input, card }) {
-  const [queue, Q] = useState({ items: [] }),
+  const [premium, set] = useState(false),
+    [queue, Q] = useState({ items: [] }),
     [fields, F] = useState(Array(6).fill(""));
   function load(body = {}) {
     run(async () => {
@@ -12,6 +13,8 @@ export default function Review({ api, run, btn, title, txt, input, card }) {
   useEffect(() => {
     load();
   }, []);
+  if (!queue.role)
+    return queue.ref ? <Text selectable>ID · {queue.ref}</Text> : null;
   return (
     <>
       {btn("Refresh activities|गतिविधियाँ ताज़ा करें|પ્રવૃત્તિ ફરી જુઓ", () => load())}
@@ -30,50 +33,61 @@ export default function Review({ api, run, btn, title, txt, input, card }) {
               </View>
             ),
           )}
+          {btn("Premium", () => set(!premium), premium, "tier", false, premium)}
           {btn("Submit for review|समीक्षा के लिए भेजें|સમીક્ષા માટે મોકલો", () =>
             load({
               action: "submit",
+              premium,
               heading: fields.slice(0, 3).join("|"),
               guide: fields.slice(3).join("|"),
             }),
           )}
         </>
       )}
-      {queue.items.map(({ id, heading, guide, status, reviewer, reviewed }) => (
-        <View key={id} style={card}>
-          {title(heading)}
-          {txt(guide)}
-          {queue.role === "expert" && status === "pending" && (
-            <Text>
-              {heading.split("|").join("\n")}
-              {"\n"}
-              {guide.split("|").join("\n")}
-            </Text>
-          )}
-          {status === "published" ? (
-            <Text>
-              {reviewer} · {reviewed} UTC
-            </Text>
-          ) : (
-            txt(status)
-          )}
-          {queue.role === "expert" && status === "pending" && (
-            <>
-              {btn(
-                "Approve|स्वीकार|મંજૂર",
-                () => load({ action: "approve", id }),
-                true,
-              )}
-              {btn("Reject|अस्वीकार|નકારો", () =>
-                load({ action: "reject", id }),
-              )}
-            </>
-          )}
-          {queue.role === "expert" &&
-            status === "published" &&
-            btn("Withdraw|हटाएँ|કાઢો", () => load({ action: "withdraw", id }))}
-        </View>
-      ))}
+      {queue.items.map(
+        ({ id, premium, heading, guide, status, reviewer, reviewed }) => (
+          <View key={id} style={card}>
+            {title(heading)}
+            {!!premium && txt("Premium")}
+            {txt(guide)}
+            {queue.role === "expert" && status === "pending" && (
+              <Text>
+                {heading.split("|").join("\n")}
+                {"\n"}
+                {guide.split("|").join("\n")}
+              </Text>
+            )}
+            {status === "published" ? (
+              <Text>
+                {reviewer} · {reviewed} UTC
+              </Text>
+            ) : (
+              txt(
+                {
+                  pending: "Pending|लंबित|બાકી",
+                  withdrawn: "Withdrawn|हटाया गया|પાછું લીધું",
+                  rejected: "Rejected|अस्वीकृत|નકાર્યું",
+                }[status] || status,
+              )
+            )}
+            {queue.role === "expert" && status === "pending" && (
+              <>
+                {btn(
+                  "Approve|स्वीकार|મંજૂર",
+                  () => load({ action: "approve", id }),
+                  true,
+                )}
+                {btn("Reject|अस्वीकार|નકારો", () =>
+                  load({ action: "reject", id }),
+                )}
+              </>
+            )}
+            {queue.role === "expert" &&
+              status === "published" &&
+              btn("Withdraw|हटाएँ|કાઢો", () => load({ action: "withdraw", id }))}
+          </View>
+        ),
+      )}
     </>
   );
 }

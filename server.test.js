@@ -285,3 +285,26 @@ test("verified family subscription expires and cannot follow a removed member", 
   db.exec("DELETE FROM members WHERE id='b'");
   assert.equal((await check("b")).plan, "free");
 });
+test("only backend entitlements unlock paid activity content", () => {
+  const db = new (require("node:sqlite").DatabaseSync)(":memory:");
+  db.exec(
+    "CREATE TABLE users(id TEXT PRIMARY KEY);INSERT INTO users VALUES('a'),('b'),('c')",
+  );
+  const roles = {},
+    content = require("./content")(db, roles);
+  const read = (id, b = {}, plan) => content(id, b, { json: (x) => x }, plan);
+  roles[read("a").ref] = { role: "author" };
+  roles[read("b").ref] = { role: "expert", name: "Test" };
+  for (const premium of [false, true]) {
+    const item = read("a", {
+      action: "submit",
+      heading: "a|b|c",
+      guide: "1|2|3",
+      premium,
+    }).items[0];
+    read("b", { id: item.id, action: "approve" });
+  }
+  assert.equal(read("c", { plan: "family", premium: true }).items.length, 1);
+  for (const plan of ["premium", "family"])
+    assert.equal(read("c", {}, plan).items.length, 2);
+});

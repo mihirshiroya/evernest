@@ -57,10 +57,19 @@ export default function Billing({ api, btn, txt, title, t, run, close }) {
   return (
     <View style={{ gap: 12 }}>
       {title("Membership|सदस्यता|સભ્યપદ")}
-      {close && btn("Continue free|मुफ़्त जारी रखें|મફત ચાલુ રાખો", close)}
+      {close && btn("Close|बंद करें|બંધ કરો", close)}
+      {txt(
+        "Premium unlocks subscriber activities. Family covers up to six members.|प्रीमियम गतिविधियाँ खोलें। परिवार में छह सदस्य तक।|પ્રીમિયમ પ્રવૃત્તિઓ ખોલો. પરિવારમાં છ સભ્યો સુધી.",
+      )}
       {store && (
         <>
-          {txt(store.account.plan + (store.account.shared ? " · Family" : ""))}
+          {txt(
+            {
+              free: "Free|मुफ़्त|મફત",
+              family: "Family|परिवार|પરિવાર",
+              premium: "Premium",
+            }[store.account.plan],
+          )}
           {txt(
             "Auto-renews until cancelled. Manage in your store. Deleting Kinwell does not cancel billing.|रद्द करने तक नवीनीकरण। स्टोर से रद्द करें। खाता हटाने से भुगतान बंद नहीं होता।|રદ કરો ત્યાં સુધી નવીકરણ. સ્ટોરમાંથી રદ કરો. ખાતું કાઢવાથી ચુકવણી બંધ થતી નથી.",
           )}
