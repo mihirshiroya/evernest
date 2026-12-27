@@ -43,4 +43,265 @@ export function Settings({ user, exit, t, title, btn }) {
     </>
   );
 }
-export default Settings;
+import { useState, useEffect } from "react";
+import { View, Text, AppState } from "react-native";
+import * as Lock from "expo-local-authentication";
+import { day, plan, low } from "./wellness";
+function Player({ minutes, done, btn, title, txt }) {
+  const [end, setEnd] = useState(() => Date.now() + minutes * 60000),
+    [left, setLeft] = useState(minutes * 60);
+  useEffect(() => {
+    if (!end) return;
+    const id = setInterval(
+      () => setLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000))),
+      250,
+    );
+    return () => clearInterval(id);
+  }, [end]);
+  return (
+    <>
+      {title(Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"))}
+      {left > 0 &&
+        btn(end ? "Pause|रोकें|થોભો" : "Resume|जारी रखें|ચાલુ રાખો", () =>
+          setEnd(end ? 0 : Date.now() + left * 1000),
+        )}
+      {btn("Finish|पूरा हुआ|પૂર્ણ", done, true)}
+    </>
+  );
+}
+function Today({
+  user: { data, band },
+  save,
+  txt,
+  title,
+  btn,
+  row,
+  card,
+  date,
+}) {
+  const [playing, play] = useState(null);
+  const { goal = 0, minutes = 2 } = data;
+  const done = data.days?.[date] || {};
+  const cards = plan(band, goal, minutes);
+  return (
+    <>
+      <View style={{ ...card, backgroundColor: "#184c43" }}>
+        {txt("TODAY   /   आज   /   આજે", {
+          letterSpacing: 2,
+          color: "#cee4cd",
+          fontSize: 14,
+        })}
+        {txt(date, { color: "white", fontSize: 30, fontWeight: "600" })}
+        <View style={row}>
+          {cards.map((_, i) => (
+            <View
+              key={i}
+              style={{
+                height: 7,
+                borderRadius: 6,
+                flex: 1,
+                backgroundColor: done[i] ? "#ffca82" : "#487369",
+              }}
+            />
+          ))}
+        </View>
+        {txt(Object.values(done).filter(Boolean).length + " / 3   ✓", {
+          color: "white",
+        })}
+      </View>
+      {playing === null && (
+        <>
+          <View style={row}>
+            {["Calm|शांति|શાંતિ", "Sleep|नींद|ઊંઘ", "Energy|ऊर्जा|ઊર્જા"].map(
+              (g, i) => btn(g, () => save({ goal: i }), goal === i),
+            )}
+          </View>
+          <View style={row}>
+            {[2, 5, 15].map((m) =>
+              btn(
+                m + " min|" + m + " मिनट|" + m + " મિનિટ",
+                () => save({ minutes: m }),
+                minutes === m,
+              ),
+            )}
+          </View>
+        </>
+      )}
+      {cards.map(([name, guide], i) =>
+        playing !== null && playing !== i ? null : (
+          <View
+            key={i}
+            style={{
+              ...card,
+              backgroundColor: ["#e4def8", "#f7dfbb", "#cbe8dd"][i],
+            }}
+          >
+            {txt(
+              [
+                "01   MIND|01   मन|01   મન",
+                "02   MOVE|02   गति|02   હલનચલન",
+                "03   CARE|03   देखभाल|03   કાળજી",
+              ][i],
+              { fontWeight: "700", letterSpacing: 2 },
+            )}
+            {title(name)}
+            {playing === i ? (
+              <>
+                {txt(guide)}
+                <Player
+                  {...{ minutes, btn, title, txt }}
+                  done={() =>
+                    save(
+                      {
+                        days: { ...data.days, [date]: { ...done, [i]: true } },
+                      },
+                      () => play(null),
+                    )
+                  }
+                />
+                {btn("Back|वापस|પાછા", () => play(null))}
+              </>
+            ) : (
+              btn(
+                done[i]
+                  ? "✓  Repeat|✓  दोहराएँ|✓  ફરી કરો"
+                  : "Start  →|शुरू करें  →|શરૂ કરો  →",
+                () => play(i),
+                !done[i],
+              )
+            )}
+          </View>
+        ),
+      )}
+    </>
+  );
+}
+function Mind({
+  user: { data },
+  save,
+  date,
+  title,
+  txt,
+  btn,
+  input,
+  row,
+  help,
+  t,
+}) {
+  const [score, S] = useState(0),
+    [note, N] = useState(""),
+    [tag, T] = useState(null),
+    [open, O] = useState(false),
+    [entry, J] = useState("");
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active") {
+        O(false);
+        J("");
+      }
+    });
+    return () => sub.remove();
+  }, []);
+  const moods = data.moods || [];
+  return (
+    <>
+      {title("How do you feel?|कैसा लग रहा है?|કેમ લાગે છે?")}
+      {txt(
+        "1 · Very low    5 · Great|1 · बहुत उदास    5 · बहुत अच्छा|1 · ખૂબ ઉદાસ    5 · ખૂબ સારું",
+      )}
+      <View style={row}>
+        {[1, 2, 3, 4, 5].map((i) => btn(String(i), () => S(i), score === i))}
+      </View>
+      <View style={row}>
+        {["Work|काम|કામ", "Home|घर|ઘર", "Health|सेहत|આરોગ્ય"].map((s, i) =>
+          btn(s, () => T(i === tag ? null : i), tag === i),
+        )}
+      </View>
+      {input("Optional note|वैकल्पिक नोट|વૈકલ્પિક નોંધ", note, N, {
+        maxLength: 400,
+      })}
+      {score > 0 &&
+        btn(
+          "Save mood|दर्ज करें|નોંધો",
+          () => {
+            const next = [...moods, { date, score, tag, note }];
+            save({ moods: next }, () => {
+              S(0);
+              N("");
+              T(null);
+              if (low(next)) help();
+            });
+          },
+          true,
+        )}
+      {txt(
+        "Last 7 · " +
+          moods
+            .slice(-7)
+            .map((m) => m.score)
+            .join("   "),
+      )}
+      {title("Private journal|निजी डायरी|ખાનગી ડાયરી")}
+      {open ? (
+        <>
+          {input(
+            "What helped today?|आज किससे मदद मिली?|આજે શું મદદરૂપ થયું?",
+            entry,
+            J,
+            { multiline: true, maxLength: 1500 },
+          )}
+          {btn(
+            "Save & lock|सहेजें और लॉक करें|સાચવો અને લૉક કરો",
+            () =>
+              entry.trim()
+                ? save(
+                    { journal: [...(data.journal || []), { date, entry }] },
+                    () => {
+                      O(false);
+                      J("");
+                    },
+                  )
+                : O(false),
+            true,
+          )}
+          {data.journal
+            ?.slice()
+            .reverse()
+            .map((item, i) => (
+              <Text key={i} style={{ fontSize: 19 }}>
+                {item.date} — {item.entry}
+              </Text>
+            ))}
+        </>
+      ) : (
+        btn("Unlock|खोलें|ખોલો", async () => {
+          const r = await Lock.authenticateAsync();
+          if (r.success) O(true);
+          else
+            Alert.alert(
+              t("Device unlock required|डिवाइस अनलॉक करें|ઉપકરણ અનલૉક કરો"),
+            );
+        })
+      )}
+    </>
+  );
+}
+export default function Home(p) {
+  const [page, set] = useState(0),
+    [date, F] = useState(day());
+  useEffect(() => {
+    const timer = setInterval(() => F(day()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  const Page = [Today, Mind, Settings][page];
+  return (
+    <>
+      <View style={p.row}>
+        {["Today|आज|આજે", "Mind|मन|મન", "Me|मैं|હું"].map((s, i) =>
+          p.btn(s, () => set(i), page === i),
+        )}
+      </View>
+      <Page {...p} date={date} key={date} />
+    </>
+  );
+}

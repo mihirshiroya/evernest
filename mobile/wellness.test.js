@@ -1,0 +1,22 @@
+const { plan, low, day } = require("./wellness");
+const test = require("node:test"),
+  assert = require("node:assert/strict");
+test("localized daily cards, supported senior routine and local date", () => {
+  for (const g of [0, 1, 2])
+    for (const m of [2, 5, 15]) {
+      const cards = plan("senior", g, m);
+      assert.equal(cards.length, 3);
+      assert.match(cards[1][0], /Seated/);
+      for (const s of cards.flat()) assert.equal(s.split("|").length, 3);
+    }
+  assert.equal(day(new Date(2026, 0, 1)), "2026-01-01");
+});
+test("low mood support", () => {
+  for (const [a, want] of [
+    [[1], true],
+    [[2], false],
+    [[2, 2], true],
+    [[1, 4], false],
+  ])
+    assert.equal(low(a.map((score) => ({ score }))), want);
+});
