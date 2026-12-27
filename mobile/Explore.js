@@ -3,17 +3,41 @@ import { View, Alert } from "react-native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import * as Speech from "expo-speech";
 import { routines as defaults } from "./library";
-export default function Explore({ api, t, title, txt, btn, row, card }) {
+export default function Explore({
+  windDown = false,
+  finish,
+  api,
+  t,
+  title,
+  txt,
+  btn,
+  row,
+  card,
+}) {
   const [i, set] = useState(0);
   const [published, update] = useState([]);
   useEffect(() => {
+    if (windDown) return;
     api("content")
       .then(({ items }) =>
         update(items.filter((x) => x.status === "published")),
       )
       .catch(() => {});
   }, []);
-  const routines = [...defaults, ...published.map((x) => [x.heading, x.guide])];
+  const routines = windDown
+    ? [
+        [
+          "Dim the lights|रोशनी कम करें|પ્રકાશ ઓછો કરો",
+          "Set your alarm and silence distractions.|अलार्म लगाएँ और सूचनाएँ शांत करें।|એલાર્મ મૂકો અને સૂચનાઓ શાંત કરો.",
+        ],
+        defaults[0],
+        defaults[5],
+        [
+          "Good night|शुभ रात्रि|શુભ રાત્રિ",
+          "Put the screen aside and settle comfortably.|स्क्रीन दूर रखें और आराम करें।|સ્ક્રીન દૂર રાખી આરામ કરો.",
+        ],
+      ]
+    : [...defaults, ...published.map((x) => [x.heading, x.guide])];
   const sound = useAudioPlayer(require("./shore.wav"));
   const { playing } = useAudioPlayerStatus(sound);
   useEffect(
@@ -30,7 +54,7 @@ export default function Explore({ api, t, title, txt, btn, row, card }) {
   }, [playing]);
   return (
     <>
-      {title("Explore|खोजें|શોધો")}
+      {title(windDown ? "Wind down|आराम करें|આરામ કરો" : "Explore|खोजें|શોધો")}
       <View style={row}>
         {routines.map(([name], n) => btn(name, () => set(n), i === n, n))}
       </View>
@@ -44,7 +68,8 @@ export default function Explore({ api, t, title, txt, btn, row, card }) {
               published[i - defaults.length].reviewed +
               " UTC",
           )}
-        {i > 0 &&
+        {!windDown &&
+          i > 0 &&
           i < 5 &&
           txt(
             "Stop if uncomfortable or dizzy.|असुविधा या चक्कर हो तो रुकें।|તકલીફ થાય કે ચક્કર આવે તો રોકાઓ.",
@@ -67,6 +92,10 @@ export default function Explore({ api, t, title, txt, btn, row, card }) {
         )}
         {btn("Stop narration|वाचन रोकें|વાંચન રોકો", () => Speech.stop())}
       </View>
+      {windDown &&
+        (i < routines.length - 1
+          ? btn("Next|आगे|આગળ", () => set(i + 1), true)
+          : btn("Finish routine|दिनचर्या पूरी करें|દિનચર્યા પૂરી કરો", finish, true))}
       {btn(
         playing
           ? "Pause waves|लहरें रोकें|મોજાં રોકો"

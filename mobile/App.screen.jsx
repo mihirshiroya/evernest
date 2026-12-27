@@ -104,3 +104,31 @@ test("adult tabs render and a very low mood opens immediate support", async () =
   await press("Save mood");
   expect(screen.getByRole("header", { name: "Support in India" })).toBeTruthy();
 });
+test("senior medication entry defaults to medicine and bedtime routine completes", async () => {
+  Secure.getItemAsync.mockImplementation(async (k) =>
+    k === "session" ? "token" : null,
+  );
+  fetch.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      band: "senior",
+      data: { items: [{ id: "bed", time: "22:00", type: 2, log: {} }] },
+    }),
+  });
+  render(<App />);
+  await press("Medicines");
+  expect(
+    screen.getByRole("button", { name: "Medicine", selected: true }),
+  ).toBeTruthy();
+  await press("Start wind-down");
+  expect(screen.getByRole("header", { name: "Dim the lights" })).toBeTruthy();
+  await press("Next");
+  await press("Next");
+  expect(screen.getByRole("header", { name: "Bedtime story" })).toBeTruthy();
+  await press("Next");
+  await press("Finish routine");
+  const saved = fetch.mock.calls.find(([url]) => url.endsWith("/save"));
+  expect(Object.values(JSON.parse(saved[1].body).data.items[0].log)).toEqual([
+    0,
+  ]);
+});
