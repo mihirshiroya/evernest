@@ -258,3 +258,30 @@ test("provider sign-in checks age before verification, validates issuer response
   assert.ok(deleted);
   assert.equal((await post("", null, "me", session)).status, 401);
 });
+test("verified family subscription expires and cannot follow a removed member", async () => {
+  const db = new (require("node:sqlite").DatabaseSync)(":memory:");
+  db.exec(
+    "CREATE TABLE users(id TEXT PRIMARY KEY);CREATE TABLE members(id TEXT,owner TEXT);INSERT INTO users VALUES('a'),('b');INSERT INTO members VALUES('a','a'),('b','a')",
+  );
+  let customer,
+    expiry = "2099-01-01";
+  const check = require("./billing")(db, "test", async (url) => ({
+    ok: true,
+    json: async () => ({
+      subscriber: {
+        entitlements: url.endsWith(customer)
+          ? { family: { expires_date: expiry } }
+          : {},
+      },
+    }),
+  }));
+  customer = (await check("a")).customer;
+  assert.equal((await check("a")).plan, "family");
+  assert.equal((await check("b")).shared, true);
+  expiry = "2020-01-01";
+  assert.equal((await check("b")).plan, "free");
+  expiry = "2099-01-01";
+  await check("a");
+  db.exec("DELETE FROM members WHERE id='b'");
+  assert.equal((await check("b")).plan, "free");
+});

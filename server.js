@@ -55,6 +55,7 @@ async function start(dir = ".data", provider = require("./identity")()) {
     "CREATE TABLE IF NOT EXISTS external(id TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,uid TEXT UNIQUE)",
   );
   const family = require("./family")(db, open, seal);
+  const billing = require("./billing")(db);
   const content = require("./content")(db);
   const alerts = require("./alerts")(db, open);
   const app = await NestFactory.create(App, {
@@ -213,6 +214,12 @@ async function start(dir = ".data", provider = require("./identity")()) {
       }
       case "/alerts":
         return alerts.register(sid, b, res);
+      case "/billing":
+        try {
+          return res.json(await billing(u.id));
+        } catch {
+          return fail(503);
+        }
       case "/content":
         return content(u.id, b, res);
       case "/family":

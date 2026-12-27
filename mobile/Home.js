@@ -1,3 +1,4 @@
+import Billing, { configured } from "./Billing";
 import Review from "./Review";
 import Voice from "./Voice";
 import Explore from "./Explore";
@@ -12,6 +13,7 @@ export function Settings({ api, user, exit, t, title, btn, ...rest }) {
   const remove = "Delete account|खाता हटाएँ|ખાતું કાઢો";
   return (
     <>
+      <Billing {...{ api, t, title, btn, ...rest }} />
       <Review {...{ api, t, title, btn, ...rest }} />
       {title("My account|मेरा खाता|મારું ખાતું")}
       {btn(
@@ -91,7 +93,7 @@ function Player({ minutes, done, btn, title, txt }) {
   );
 }
 function Today({
-  user: { data, band },
+  user: { data, band, offline },
   save,
   txt,
   title,
@@ -99,8 +101,19 @@ function Today({
   row,
   card,
   date,
+  api,
+  t,
+  run,
 }) {
   const [playing, play] = useState(null);
+  const [offer, show] = useState(false);
+  if (offer)
+    return (
+      <Billing
+        {...{ api, t, run, title, txt, btn }}
+        close={() => show(false)}
+      />
+    );
   const { goal = 0, minutes = 2 } = data;
   const done = data.days?.[date] || {};
   const cards = plan(band, goal, minutes);
@@ -176,7 +189,15 @@ function Today({
                       {
                         days: { ...data.days, [date]: { ...done, [i]: true } },
                       },
-                      () => play(null),
+                      () => {
+                        play(null);
+                        if (
+                          configured &&
+                          !offline &&
+                          !Object.keys(data.days || {}).length
+                        )
+                          show(true);
+                      },
                     )
                   }
                 />
