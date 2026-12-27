@@ -19,6 +19,8 @@ jest.mock(
 );
 jest.mock("expo-notifications", () => ({ setNotificationHandler: jest.fn() }));
 jest.mock("expo-audio", () => ({
+  RecordingPresets: { HIGH_QUALITY: {} },
+  useAudioRecorder: () => ({}),
   useAudioPlayer: () => ({}),
   useAudioPlayerStatus: () => ({}),
 }));
@@ -26,7 +28,9 @@ jest.mock("expo-speech", () => ({ stop: jest.fn() }));
 jest.mock("expo-file-system", () => ({}));
 jest.mock("expo-web-browser", () => ({}));
 jest.mock("expo-crypto", () => ({}));
-jest.mock("expo-local-authentication", () => ({}));
+jest.mock("expo-local-authentication", () => ({
+  authenticateAsync: jest.fn(),
+}));
 jest.mock("expo-sharing", () => ({}));
 beforeEach(() => {
   Secure.setItemAsync.mockResolvedValue(undefined);
@@ -131,4 +135,54 @@ test("senior medication entry defaults to medicine and bedtime routine completes
   expect(Object.values(JSON.parse(saved[1].body).data.items[0].log)).toEqual([
     0,
   ]);
+});
+test("journal requires successful unlock, relocks on navigation, and denies export on failure", async () => {
+  const auth = require("expo-local-authentication").authenticateAsync;
+  auth
+    .mockResolvedValueOnce({ success: false })
+    .mockResolvedValueOnce({ success: true })
+    .mockResolvedValue({ success: false });
+  Secure.getItemAsync.mockImplementation(async (key) =>
+    key === "session" ? "token" : null,
+  );
+  fetch.mockImplementation(async (url) => ({
+    ok: true,
+    json: async () =>
+      url.endsWith("/me")
+        ? {
+            band: "adult",
+            data: {
+              journal: [{ date: "2026-01-01", entry: "private test entry" }],
+            },
+          }
+        : { notes: [], items: [] },
+  }));
+  render(<App />);
+  await press("Mind");
+  await press("Unlock");
+  expect(screen.queryByText(/private test entry/)).toBeNull();
+  await press("Unlock");
+  expect(screen.getByText(/private test entry/)).toBeTruthy();
+  await press("Today");
+  await press("Mind");
+  expect(screen.queryByText(/private test entry/)).toBeNull();
+  await press("Me");
+  await press("Share private export");
+  expect(fetch.mock.calls.some(([url]) => url.endsWith("/export"))).toBe(false);
+});
+test("offline session exposes cached cards without account or journal access", async () => {
+  Secure.getItemAsync.mockImplementation(
+    async (key) =>
+      ({
+        session: "token",
+        plan: JSON.stringify({ band: "adult", data: { minutes: 5, goal: 1 } }),
+      })[key] || null,
+  );
+  fetch.mockRejectedValue(new TypeError("offline"));
+  render(<App />);
+  await screen.findByText("Offline · Changes are temporary");
+  expect(screen.getByText("Wind down")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Me" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Mind" })).toBeNull();
+  expect(screen.getAllByRole("button", { name: /Start/ })).toHaveLength(3);
 });

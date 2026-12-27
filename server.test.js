@@ -147,6 +147,16 @@ test("family shares only opted-in status and revokes immediately", async (t) => 
   });
   assert.deepEqual(await list(), []);
   await req(b, { action: "join", code }, 403);
+  for (let i = 0; i < 6; i++) {
+    const member = await register("m" + i + "@example.org");
+    const invite = await req(a, { action: "invite" });
+    await req(
+      member,
+      { action: "join", code: invite.code },
+      i === 5 ? 403 : 200,
+    );
+  }
+  assert.equal((await req(a, { action: "list" })).members.length, 6);
 });
 test("India check-in cutoff", () => {
   const { missed } = require("./care");
