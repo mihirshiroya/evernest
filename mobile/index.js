@@ -1,3 +1,4 @@
+import Providers from "./Providers";
 import { ground } from "./library";
 import * as Notifications from "expo-notifications";
 import { registerRootComponent } from "expo";
@@ -331,6 +332,20 @@ function App() {
           ) : page !== "loading" ? (
             <>
               {title(page === "login" ? login : join)}
+              {page === "register" && (
+                <Providers
+                  {...{ run, t, txt, btn, input }}
+                  finish={async ({ access_token }) => {
+                    const { session } = await api("external", {
+                      birth: dob,
+                      accessToken: access_token,
+                    });
+                    await Secure.deleteItemAsync("plan");
+                    await Secure.setItemAsync("session", session);
+                    await load();
+                  }}
+                />
+              )}
               {input("Email|ईमेल|ઇમેઇલ", email, E, {
                 keyboardType: "email-address",
                 autoCapitalize: "none",

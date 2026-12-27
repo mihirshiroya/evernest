@@ -2,6 +2,7 @@
   "expo": {
     "name": "Kinwell",
     "slug": "kinwell",
+    "scheme": "com.evernest.kinwell",
     "version": "0.1.0",
     "ios": { "bundleIdentifier": "com.evernest.kinwell" },
     "android": {

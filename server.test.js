@@ -196,3 +196,65 @@ test("content needs a distinct expert, three languages and an audit trail", () =
   assert.equal(call("c").items.length, 0);
   assert.equal(db.prepare("SELECT count(*) n FROM audit").get().n, 3);
 });
+test("provider sign-in checks age before verification, validates issuer response and deletes linked accounts", async (t) => {
+  const uid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  let calls = 0,
+    deleted = false;
+  const provider = require("./identity")(
+    {
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_PUBLISHABLE_KEY: "test",
+      SUPABASE_SERVICE_ROLE_KEY: "test",
+    },
+    async (url, opts) => {
+      calls++;
+      if (opts.method === "DELETE") {
+        deleted = url.endsWith(uid);
+        return { ok: true };
+      }
+      assert.equal(url, "https://example.supabase.co/auth/v1/user");
+      const method = opts.headers.Authorization.split(" ")[1];
+      return {
+        ok: true,
+        json: async () => ({
+          id: uid,
+          app_metadata: { provider: method },
+          phone_confirmed_at: "today",
+          email_confirmed_at: "today",
+        }),
+      };
+    },
+  );
+  const app = await start(
+    require("node:fs").mkdtempSync("/tmp/auth-"),
+    provider,
+  );
+  await app.listen(0, "127.0.0.1");
+  t.after(() => app.close());
+  async function post(
+    accessToken,
+    birth = "1990-01-01",
+    path = "external",
+    session = "",
+  ) {
+    return fetch((await app.getUrl()) + "/api/" + path, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + session,
+      },
+      body: JSON.stringify({ birth, accessToken }),
+    });
+  }
+  assert.equal((await post("phone", "2020-01-01")).status, 403);
+  assert.equal(calls, 0);
+  assert.equal((await post("anonymous")).status, 401);
+  let session;
+  for (const p of ["google", "apple", "phone"]) {
+    session = (await (await post(p)).json()).session;
+    assert.ok(session);
+  }
+  assert.equal((await post("", null, "delete", session)).status, 200);
+  assert.ok(deleted);
+  assert.equal((await post("", null, "me", session)).status, 401);
+});

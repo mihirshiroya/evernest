@@ -17,7 +17,7 @@ const hash = (s) => createHash("sha256").update(s).digest("hex");
 const band = require("./mobile/age");
 class App {}
 Module({})(App);
-async function start(dir = ".data") {
+async function start(dir = ".data", provider = require("./identity")()) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const file = dir + "/key";
   if (!fs.existsSync(file))
@@ -50,6 +50,9 @@ async function start(dir = ".data") {
   const sql = (s) => db.prepare(s);
   db.exec(
     "CREATE TABLE IF NOT EXISTS voices(id TEXT REFERENCES users ON DELETE CASCADE, stamp INTEGER, payload TEXT, PRIMARY KEY(id,stamp))",
+  );
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS external(id TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,uid TEXT UNIQUE)",
   );
   const family = require("./family")(db, open, seal);
   const content = require("./content")(db);
@@ -105,6 +108,30 @@ async function start(dir = ".data") {
         path: "/",
       });
     const b = req.body;
+    if (req.path === "/external") {
+      const group = band(b.birth);
+      if (!group || req.headers.cookie?.includes("kin=blocked"))
+        return fail(403);
+      const uid = await provider.verify(b.accessToken).catch(() => null);
+      if (!uid) return fail(401);
+      const id = hash("external:" + uid);
+      sql("INSERT OR IGNORE INTO users VALUES(?,?,?,?,?,0)").run(
+        id,
+        token(),
+        randomBytes(64),
+        group,
+        seal(id, {}),
+      );
+      sql("INSERT OR IGNORE INTO external VALUES(?,?)").run(id, uid);
+      const session = token();
+      sql("DELETE FROM sessions WHERE expiry<=? OR sid=?").run(Date.now(), sid);
+      sql("INSERT INTO sessions VALUES(?,?,?)").run(
+        hash(session),
+        id,
+        Date.now() + 86400000,
+      );
+      return res.json({ session });
+    }
     if (["/register", "/login"].includes(req.path)) {
       const reg = req.path === "/register",
         group = band(b.birth);
@@ -205,6 +232,9 @@ async function start(dir = ".data") {
           return fail(409);
         return res.json({ rev: u.rev + 1 });
       case "/delete":
+        const linked = sql("SELECT uid FROM external WHERE id=?").get(u.id);
+        if (linked && !(await provider.remove(linked.uid).catch(() => false)))
+          return fail(503);
         sql("DELETE FROM users WHERE id=?").run(u.id);
         break;
       case "/logout":
