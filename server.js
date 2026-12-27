@@ -238,6 +238,33 @@ async function start(dir = ".data", provider = require("./identity")()) {
       }
       case "/family":
         return family(u.id, b, res);
+      case "/export": {
+        const membership = sql(
+          "SELECT handle,owner=id AS isOwner,share FROM members WHERE id=?",
+        ).get(u.id);
+        const permissions = sql(
+          "SELECT handle,kind FROM grants JOIN members ON members.id=grants.helper WHERE subject=?",
+        ).all(u.id);
+        const plan = sql(
+          "SELECT plan,checked FROM subscriptions WHERE id=?",
+        ).get(u.id);
+        const recordings = sql(
+          "SELECT stamp FROM voices WHERE id=? ORDER BY stamp",
+        )
+          .all(u.id)
+          .map((row) => row.stamp);
+        const auth = sql("SELECT uid FROM external WHERE id=?").get(u.id);
+        return res.json({
+          created: new Date().toISOString(),
+          band: u.band,
+          data: open(u.id, u.data),
+          recordings,
+          membership,
+          permissions,
+          plan,
+          auth,
+        });
+      }
       case "/me":
         return res.json({ band: u.band, data: open(u.id, u.data), rev: u.rev });
       case "/save":

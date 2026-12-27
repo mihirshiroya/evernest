@@ -16,35 +16,32 @@ export function Settings({ api, user, exit, t, title, btn, ...rest }) {
       <Billing {...{ api, t, title, btn, ...rest }} />
       <Review {...{ api, t, title, btn, ...rest }} />
       {title("My account|मेरा खाता|મારું ખાતું")}
-      {btn(
-        "Share private export|निजी डेटा साझा करें|ખાનગી માહિતી શેર કરો",
-        async () => {
-          if (!(await Lock.authenticateAsync()).success) return;
-          const file = new File(Paths.cache, "kinwell.json");
+      {rest.txt(
+        "Includes journal and audio. Share the unencrypted file only with someone you trust.|डायरी और ऑडियो शामिल हैं। खुली फ़ाइल केवल विश्वसनीय व्यक्ति को भेजें।|ડાયરી અને અવાજ સામેલ છે. ખુલ્લી ફાઇલ ફક્ત વિશ્વાસુ વ્યક્તિને મોકલો.",
+      )}
+      {btn("Share private export|निजी डेटा साझा करें|ખાનગી માહિતી શેર કરો", () =>
+        rest.run(async () => {
+          const file = new File(Paths.cache, "kinwell-" + Date.now() + ".json");
           try {
-            file.write(
-              JSON.stringify(
-                {
-                  band: user.band,
-                  data: user.data,
-                  voices: await Promise.all(
-                    (await api("voices")).notes.map(async (stamp) => ({
-                      stamp,
-                      ...(await api("voices", { action: "get", stamp })),
-                    })),
-                  ),
-                },
-                null,
-                2,
-              ),
-            );
+            if (!(await Lock.authenticateAsync()).success) return;
+            const { recordings, ...snapshot } = await api("export");
+            const voices = [];
+            for (const stamp of recordings)
+              voices.push({
+                stamp,
+                format: "audio/mp4;base64",
+                ...(await api("voices", { action: "get", stamp })),
+              });
+            if (AppState.currentState !== "active") return;
+            file.create();
+            file.write(JSON.stringify({ ...snapshot, voices }, null, 2));
             await shareAsync(file.uri);
           } catch {
             Alert.alert(t("Export failed|निर्यात असफल|નિકાસ નિષ્ફળ"));
           } finally {
             if (file.exists) file.delete();
           }
-        },
+        }),
       )}
       {btn("Sign out|साइन आउट|સાઇન આઉટ", () => exit("logout"))}
       {btn(remove, () =>

@@ -79,6 +79,7 @@ export default function Voice({ api, run, btn, txt, t }) {
     clear();
     const file = new File(Paths.cache, "journal-" + stamp + ".m4a");
     playing.current = file;
+    file.create({ overwrite: true });
     file.write(audio, { encoding: "base64" });
     player.replace(file.uri);
     player.play();

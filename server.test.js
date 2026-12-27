@@ -51,7 +51,12 @@ test("gate, authentication, encrypted storage, conflicts and deletion", async (t
   await post("me", {}, 401);
   session = (await post("login", creds)).session;
   assert.deepEqual((await post("me")).data, data);
+  const snapshot = await post("export");
+  assert.deepEqual(snapshot.data, data);
+  for (const sensitive of [session, creds.password, creds.birth])
+    assert.ok(!JSON.stringify(snapshot).includes(sensitive));
   await post("delete");
+  await post("export", {}, 401);
   await post("login", creds, 401);
 });
 test("family shares only opted-in status and revokes immediately", async (t) => {
@@ -120,6 +125,12 @@ test("family shares only opted-in status and revokes immediately", async (t) => 
   await grant("medicine", true);
   await req(b, add);
   assert.equal((await req(a, {}, 200, "me")).data.items[0].name, "test");
+  const own = await req(a, {}, 200, "export");
+  assert.equal(own.permissions.length, 2);
+  assert.equal(own.data.items[0].name, "test");
+  assert.ok(
+    !JSON.stringify(await req(b, {}, 200, "export")).includes("secret"),
+  );
   await grant("check", false);
   await grant("medicine", false);
   await req(b, add, 403);
