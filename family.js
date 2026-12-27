@@ -1,7 +1,8 @@
 const { randomBytes, createHash } = require("node:crypto");
-module.exports = function family(db, read) {
+module.exports = function family(db, read, seal) {
   db.exec(`CREATE TABLE IF NOT EXISTS members(id TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE, owner TEXT REFERENCES users ON DELETE CASCADE, handle TEXT UNIQUE, share INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS invites(owner TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,code TEXT UNIQUE,expires INTEGER)`);
+  const care = require("./care").care(db, read, seal);
   const sql = (q) => db.prepare(q);
   const hash = (s) => createHash("sha256").update(s).digest("hex");
   const add = (id, owner) =>
@@ -14,6 +15,9 @@ CREATE TABLE IF NOT EXISTS invites(owner TEXT PRIMARY KEY REFERENCES users ON DE
     const me = sql("SELECT * FROM members WHERE id=?").get(id);
     const deny = () => res.status(403).json({ error: 403 });
     switch (b.action) {
+      case "grant":
+      case "medicine":
+        return care.act(me, b, res);
       case "invite": {
         if (me && me.owner !== id) return deny();
         if (!me) add(id, id);
@@ -76,10 +80,7 @@ CREATE TABLE IF NOT EXISTS invites(owner TEXT PRIMARY KEY REFERENCES users ON DE
               self: m.id === id,
               owner: m.id === m.owner,
               shared: !!m.share,
-              ok:
-                m.share && typeof data.ok === "string"
-                  ? data.ok.slice(0, 10)
-                  : null,
+              ...care.summary(me, m, data),
             };
           });
         return res.json({ members });

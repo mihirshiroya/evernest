@@ -4,6 +4,7 @@ export default function Family({
   user: { data },
   api,
   run,
+  reconnect,
   save,
   t,
   btn,
@@ -17,6 +18,8 @@ export default function Family({
     [code, C] = useState(""),
     [invite, I] = useState(""),
     [phone, P] = useState(data.phone || "");
+  const [name, S] = useState(""),
+    [time, T] = useState("08:00");
   const me = members?.find((m) => m.self);
   const refresh = async () =>
     M((await api("family", { action: "list" })).members);
@@ -34,14 +37,19 @@ export default function Family({
     <>
       {title("Family|परिवार|પરિવાર")}
       {txt(
-        "No emergency monitoring. Only your last check-in date can be shared with all members.|आपात निगरानी नहीं। केवल पिछली चेक-इन तारीख सबके साथ साझा होती है।|કટોકટી દેખરેખ નથી. ફક્ત છેલ્લી નોંધની તારીખ બધા સાથે શેર કરી શકાય છે.",
+        "No emergency monitoring. Check-ins are due by 8 pm India time. A helper can add reminders but cannot read your medicines.|आपात निगरानी नहीं। रात 8 बजे तक चेक-इन करें (भारत)। सहायक रिमाइंडर जोड़ सकता है, दवाएँ देख नहीं सकता।|કટોકટી દેખરેખ નથી. રાત્રે 8 સુધી નોંધ કરો (ભારત). સહાયક યાદ ઉમેરી શકે પણ દવાઓ જોઈ શકતા નથી.",
       )}
       {btn(
         data.ok === date ? "✓  " + date : "I’m OK|मैं ठीक हूँ|હું ઠીક છું",
         () => save({ ok: date }, refresh),
         true,
       )}
-      {btn("Refresh|ताज़ा करें|ફરી જુઓ", () => run(refresh))}
+      {btn("Refresh|ताज़ा करें|ફરી જુઓ", () =>
+        run(async () => {
+          await refresh();
+          await reconnect();
+        }),
+      )}
       {members?.map((m) => (
         <View key={m.handle} style={card}>
           <Text selectable>
@@ -49,6 +57,50 @@ export default function Family({
             {m.handle}
           </Text>
           {txt(m.shared ? m.ok || "—" : "Private|निजी|ખાનગી")}
+          {m.late &&
+            txt(
+              "Check-in overdue · reach out directly|चेक-इन बाकी है · संपर्क करें|નોંધ બાકી છે · સંપર્ક કરો",
+            )}
+          {!m.self && (
+            <>
+              {btn(
+                m.monitor
+                  ? "Revoke check-in access|चेक-इन अनुमति हटाएँ|નોંધ પરવાનગી કાઢો"
+                  : "Allow check-in alerts|चेक-इन सूचना दें|નોંધ સૂચના આપો",
+                () =>
+                  act("grant", {
+                    kind: "check",
+                    handle: m.handle,
+                    enabled: !m.monitor,
+                  }),
+                m.monitor,
+              )}
+              {btn(
+                m.manage
+                  ? "Revoke reminder access|रिमाइंडर अनुमति हटाएँ|યાદ પરવાનગી કાઢો"
+                  : "Allow adding medicine reminders|दवा रिमाइंडर जोड़ने दें|દવા યાદ ઉમેરવા દો",
+                () =>
+                  act("grant", {
+                    kind: "medicine",
+                    handle: m.handle,
+                    enabled: !m.manage,
+                  }),
+                m.manage,
+              )}
+              {m.canAdd && (
+                <>
+                  {input("Medicine name|दवा का नाम|દવાનું નામ", name, S, {
+                    maxLength: 60,
+                  })}
+                  {input("HH:MM", time, T)}
+                  {btn(
+                    "Send reminder for device activation|सक्रिय करने के लिए भेजें|સક્રિય કરવા મોકલો",
+                    () => act("medicine", { handle: m.handle, name, time }),
+                  )}
+                </>
+              )}
+            </>
+          )}
           {m.self &&
             btn(
               m.shared

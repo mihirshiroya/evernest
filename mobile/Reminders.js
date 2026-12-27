@@ -117,6 +117,10 @@ export default function Reminders({
         return (
           <View key={item.id} style={card}>
             {txt(types[item.type])}
+            {item.from &&
+              txt(
+                "From caregiver · enable on device|सहायक से · अलर्ट चालू करें|સહાયક તરફથી · એલર્ટ ચાલુ કરો",
+              )}
             {item.type === 0 &&
               txt(
                 t("Active days · |सक्रिय दिन · |સક્રિય દિવસ · ") +

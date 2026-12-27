@@ -103,6 +103,26 @@ test("family shares only opted-in status and revokes immediately", async (t) => 
   await req(b, { action: "join", code });
   const list = async () => (await req(b, { action: "list" })).members;
   assert.equal((await list()).find((m) => m.owner).ok, null);
+  const owner = (await list()).find((m) => m.owner).handle,
+    helper = (await list()).find((m) => m.self).handle;
+  const add = {
+    action: "medicine",
+    handle: owner,
+    name: "test",
+    time: "12:30",
+  };
+  await req(b, add, 403);
+  const grant = (kind, enabled) =>
+    req(a, { action: "grant", kind, handle: helper, enabled });
+  await grant("check", true);
+  assert.equal((await list()).find((m) => m.owner).ok, "2026-01-02");
+  await req(b, add, 403);
+  await grant("medicine", true);
+  await req(b, add);
+  assert.equal((await req(a, {}, 200, "me")).data.items[0].name, "test");
+  await grant("check", false);
+  await grant("medicine", false);
+  await req(b, add, 403);
   await req(b, { action: "invite" }, 403);
   await req(a, { action: "share", enabled: true });
   const members = await list();
@@ -116,4 +136,10 @@ test("family shares only opted-in status and revokes immediately", async (t) => 
   });
   assert.deepEqual(await list(), []);
   await req(b, { action: "join", code }, 403);
+});
+test("India check-in cutoff", () => {
+  const { missed } = require("./care");
+  assert.equal(missed(null, new Date("2026-01-01T14:29Z")), false);
+  assert.equal(missed(null, new Date("2026-01-01T14:30Z")), true);
+  assert.equal(missed("2026-01-01", new Date("2026-01-01T14:30Z")), false);
 });
