@@ -49,3 +49,17 @@ function plan(band, goal, minutes) {
   ];
 }
 module.exports = { day, low, plan };
+function clock(time) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+  const [hour, minute] = time.split(":").map(Number);
+  return { hour, minute };
+}
+function restCount(log, date) {
+  const monday = new Date(date);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  return Object.entries(log).filter(
+    ([d, v]) => d >= monday.toISOString().slice(0, 10) && d < date && v === 1,
+  ).length;
+}
+module.exports.clock = clock;
+module.exports.restCount = restCount;

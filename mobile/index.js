@@ -1,3 +1,4 @@
+import * as Notifications from "expo-notifications";
 import { registerRootComponent } from "expo";
 import React, { useState, useEffect } from "react";
 import {
@@ -111,6 +112,9 @@ function App() {
     if (!res.ok) {
       if (res.status === 401 && token) {
         await Secure.deleteItemAsync("session");
+        await Notifications.cancelAllScheduledNotificationsAsync().catch(
+          () => {},
+        );
         U(null);
         P("login");
       }
@@ -175,6 +179,9 @@ function App() {
     run(async () => {
       await api(path);
       await Secure.deleteItemAsync("session");
+      await Notifications.cancelAllScheduledNotificationsAsync().catch(
+        () => {},
+      );
       U(null);
       P("login");
     });

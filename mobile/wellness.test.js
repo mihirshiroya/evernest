@@ -20,3 +20,11 @@ test("low mood support", () => {
   ])
     assert.equal(low(a.map((score) => ({ score }))), want);
 });
+test("local reminder times and Monday rest reset", () => {
+  const { clock, restCount } = require("./wellness");
+  assert.deepEqual(clock("00:01"), { hour: 0, minute: 1 });
+  assert.equal(clock("24:00"), null);
+  const log = { "2026-01-02": 1, "2026-01-03": 1 };
+  assert.equal(restCount(log, "2026-01-04"), 2);
+  assert.equal(restCount(log, "2026-01-05"), 0);
+});

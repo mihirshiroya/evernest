@@ -1,3 +1,4 @@
+import Reminders from "./Reminders";
 import React from "react";
 import { Alert } from "react-native";
 import { File, Paths } from "expo-file-system";
@@ -10,6 +11,11 @@ export function Settings({ user, exit, t, title, btn }) {
       {btn(
         "Share private export|निजी डेटा साझा करें|ખાનગી માહિતી શેર કરો",
         async () => {
+          if (
+            user.data.journal?.length &&
+            !(await Lock.authenticateAsync()).success
+          )
+            return;
           const file = new File(Paths.cache, "kinwell.json");
           try {
             file.write(
@@ -293,12 +299,12 @@ export default function Home(p) {
     const timer = setInterval(() => F(day()), 15000);
     return () => clearInterval(timer);
   }, []);
-  const Page = [Today, Mind, Settings][page];
+  const Page = [Today, Mind, Reminders, Settings][page];
   return (
     <>
       <View style={p.row}>
-        {["Today|आज|આજે", "Mind|मन|મન", "Me|मैं|હું"].map((s, i) =>
-          p.btn(s, () => set(i), page === i),
+        {["Today|आज|આજે", "Mind|मन|મન", "Track|दर्ज करें|નોંધ", "Me|मैं|હું"].map(
+          (s, i) => p.btn(s, () => set(i), page === i),
         )}
       </View>
       <Page {...p} date={date} key={date} />

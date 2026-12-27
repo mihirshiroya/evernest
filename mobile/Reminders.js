@@ -1,0 +1,161 @@
+import React, { useState } from "react";
+import { View, Text, Alert, Platform } from "react-native";
+import * as N from "expo-notifications";
+import { clock, restCount } from "./wellness";
+N.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+const types = [
+  "Habit|आदत|ટેવ",
+  "Water|पानी|પાણી",
+  "Sleep|नींद|ઊંઘ",
+  "Medicine|दवा|દવા",
+];
+const statuses = [
+  "Done|पूरा|પૂર્ણ",
+  "Rest|आराम|આરામ",
+  "Taken|ली|લીધી",
+  "Skipped|छोड़ी|છોડી",
+];
+async function schedule(item, t) {
+  if (Platform.OS === "android")
+    await N.setNotificationChannelAsync("daily", {
+      name: "Kinwell",
+      importance: N.AndroidImportance.HIGH,
+    });
+  if (!(await N.requestPermissionsAsync()).granted) throw Error();
+  await N.scheduleNotificationAsync({
+    identifier: item.id,
+    content: {
+      title: "Kinwell",
+      body: t("Time for your routine|दिनचर्या का समय|દિનચર્યાનો સમય"),
+      sound: "default",
+    },
+    trigger: {
+      type: N.SchedulableTriggerInputTypes.DAILY,
+      ...clock(item.time),
+      channelId: "daily",
+    },
+  });
+}
+export default function Reminders({
+  user: { data },
+  date,
+  save,
+  t,
+  btn,
+  txt,
+  title,
+  input,
+  row,
+  card,
+}) {
+  const [type, T] = useState(0),
+    [name, S] = useState(""),
+    [time, M] = useState("08:00");
+  const items = data.items || [];
+  async function enable(item) {
+    try {
+      await schedule(item, t);
+      Alert.alert(t("Scheduled on this device|समय तय हुआ|સમય નક્કી થયો"));
+    } catch {
+      Alert.alert(
+        t(
+          "No alert scheduled. Check permissions.|अलर्ट चालू नहीं है। अनुमति जाँचें।|એલર્ટ ચાલુ નથી. પરવાનગી તપાસો.",
+        ),
+      );
+    }
+  }
+  return (
+    <>
+      {title("Daily reminders|दैनिक याद|દૈનિક યાદ")}
+      {txt(
+        "Alerts can be delayed. Use a backup for medicines.|सूचना में देरी हो सकती है। दवा के लिए दूसरा अलार्म रखें।|સૂચના મોડી આવી શકે. દવા માટે બીજું એલાર્મ રાખો.",
+      )}
+      {items.map((item) => {
+        const mark = (i) =>
+          save({
+            items: items.map((x) =>
+              x.id === item.id ? { ...x, log: { ...x.log, [date]: i } } : x,
+            ),
+          });
+        const medicine = item.type === 3;
+        return (
+          <View key={item.id} style={card}>
+            {txt(types[item.type])}
+            <Text style={{ fontSize: 22 }}>
+              {item.name} {item.time}
+            </Text>
+            <View style={row}>
+              {(medicine
+                ? [2, 3]
+                : item.type === 0 && restCount(item.log, date) < 2
+                  ? [0, 1]
+                  : [0]
+              ).map((i) =>
+                btn(statuses[i], () => mark(i), item.log[date] === i),
+              )}
+            </View>
+            {Object.keys(item.log)
+              .sort()
+              .slice(-7)
+              .map((d) => (
+                <Text key={d}>
+                  {d} · {t(statuses[item.log[d]])}
+                </Text>
+              ))}
+            {btn("Enable on device|अलर्ट चालू करें|એલર્ટ ચાલુ કરો", () =>
+              enable(item),
+            )}
+            {btn("Remove|हटाएँ|કાઢો", () =>
+              save({ items: items.filter((x) => x.id !== item.id) }, () =>
+                N.cancelScheduledNotificationAsync(item.id),
+              ),
+            )}
+          </View>
+        );
+      })}
+      <View style={row}>
+        {types.map((s, i) =>
+          btn(
+            s,
+            () => {
+              T(i);
+              S("");
+            },
+            type === i,
+          ),
+        )}
+      </View>
+      {(type === 0 || type === 3) &&
+        input("Name|नाम|નામ", name, S, { maxLength: 60 })}
+      {input("HH:MM", time, M, { maxLength: 5 })}
+      {btn(
+        "Add daily alert|अलर्ट जोड़ें|એલર્ટ ઉમેરો",
+        () => {
+          if (!clock(time) || ((type === 0 || type === 3) && !name.trim()))
+            return Alert.alert(
+              t("Check name and time (HH:MM)|नाम और समय जाँचें|નામ અને સમય તપાસો"),
+            );
+          const item = {
+            id: "kin-" + Date.now(),
+            name: name.trim(),
+            type,
+            time,
+            log: {},
+          };
+          save({ items: [...items, item] }, () => {
+            S("");
+            return enable(item);
+          });
+        },
+        true,
+      )}
+    </>
+  );
+}
