@@ -52,10 +52,27 @@ async function start(dir = ".data") {
     "CREATE TABLE IF NOT EXISTS voices(id TEXT REFERENCES users ON DELETE CASCADE, stamp INTEGER, payload TEXT, PRIMARY KEY(id,stamp))",
   );
   const family = require("./family")(db, open, seal);
+  const alerts = require("./alerts")(db, open);
   const app = await NestFactory.create(App, {
     logger: false,
     bodyParser: false,
   });
+  if (process.env.EXPO_ACCESS_TOKEN) {
+    let sending = false;
+    const timer = setInterval(async () => {
+      if (sending) return;
+      sending = true;
+      try {
+        await alerts.tick();
+      } catch {
+        console.warn("Push delivery failed");
+      } finally {
+        sending = false;
+      }
+    }, 300000);
+    timer.unref();
+    app.getHttpServer().once("close", () => clearInterval(timer));
+  }
   const express = require("express");
   app.use((req, res, next) => {
     res.set(
@@ -166,6 +183,8 @@ async function start(dir = ".data") {
             .map((x) => x.stamp),
         });
       }
+      case "/alerts":
+        return alerts.register(sid, b, res);
       case "/family":
         return family(u.id, b, res);
       case "/me":

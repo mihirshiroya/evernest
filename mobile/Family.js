@@ -1,3 +1,5 @@
+import * as Notifications from "expo-notifications";
+import { Platform } from "react-native";
 import React, { useState, useEffect } from "react";
 import { Text, View, Linking, Alert } from "react-native";
 export default function Family({
@@ -48,6 +50,40 @@ export default function Family({
         run(async () => {
           await refresh();
           await reconnect();
+        }),
+      )}
+      {members?.some((m) => m.check) &&
+        btn(
+          "Enable missed check-in alerts|चेक-इन छूटने पर सूचना|નોંધ ચૂકે તો સૂચના",
+          () =>
+            run(async () => {
+              if (Platform.OS === "android")
+                await Notifications.setNotificationChannelAsync("default", {
+                  name: "Kinwell",
+                  importance: 4,
+                });
+              if (!(await Notifications.requestPermissionsAsync()).granted)
+                throw Error();
+              const token = (
+                await Notifications.getExpoPushTokenAsync({
+                  projectId: process.env.EXPO_PUBLIC_PROJECT_ID,
+                })
+              ).data;
+              await api("alerts", {
+                token,
+                body: t(
+                  "Check your family updates|परिवार के अपडेट देखें|પરિવારની માહિતી જુઓ",
+                ),
+              });
+              Alert.alert(
+                t("Enabled for this session|इस सत्र में चालू|આ સત્રમાં ચાલુ"),
+              );
+            }),
+        )}
+      {btn("Disable family alerts|परिवार सूचना बंद|પરિવાર સૂચના બંધ", () =>
+        run(async () => {
+          await api("alerts", { disable: true });
+          Alert.alert(t("Disabled|बंद|બંધ"));
         }),
       )}
       {members?.map((m) => (

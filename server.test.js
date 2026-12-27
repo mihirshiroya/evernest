@@ -143,3 +143,27 @@ test("India check-in cutoff", () => {
   assert.equal(missed(null, new Date("2026-01-01T14:30Z")), true);
   assert.equal(missed("2026-01-01", new Date("2026-01-01T14:30Z")), false);
 });
+test("check-in notifications use live grants, omit identifying content and deduplicate", async () => {
+  const db = new (require("node:sqlite").DatabaseSync)(":memory:");
+  db.exec(`CREATE TABLE sessions(sid TEXT PRIMARY KEY,id TEXT,expiry INTEGER); CREATE TABLE users(id TEXT,data TEXT);CREATE TABLE grants(subject TEXT,helper TEXT,kind TEXT);
+ INSERT INTO sessions VALUES('device','helper',9999999999999);
+ INSERT INTO users VALUES('subject','{}');INSERT INTO grants VALUES('subject','helper','check')`);
+  const messages = [];
+  const a = require("./alerts")(
+    db,
+    (_, s) => JSON.parse(s),
+    async (token, body) => messages.push(body),
+  );
+  a.register(
+    "device",
+    { token: "ExpoPushToken[abcdefghijklm]" },
+    { json: () => {} },
+  );
+  await a.tick(new Date("2026-01-01T14:29Z"));
+  assert.equal(messages.length, 0);
+  await a.tick(new Date("2026-01-01T14:30Z"));
+  await a.tick(new Date("2026-01-01T15:00Z"));
+  db.exec("DELETE FROM grants");
+  await a.tick(new Date("2026-01-02T15:00Z"));
+  assert.deepEqual(messages, ["Check your family updates"]);
+});
