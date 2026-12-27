@@ -1,3 +1,4 @@
+import { Panel } from "./Visual";
 import { useFonts } from "expo-font";
 import { colors as c, geometry as g } from "./design.json";
 import { Dock, Banner } from "./Visual";
@@ -358,7 +359,7 @@ export function App() {
               </>
             )}
             {help ? (
-              <View style={{ ...card, backgroundColor: "#fce1cc" }}>
+              <View style={{ ...card, backgroundColor: c.peach }}>
                 {title("Support in India|भारत में सहायता|ભારતમાં મદદ")}
                 {urgent(
                   "Tele-MANAS · 14416",
@@ -437,37 +438,42 @@ export function App() {
               )
             ) : page !== "loading" ? (
               <>
-                {title(page === "login" ? login : join)}
-                {page === "register" && (
-                  <Providers
-                    {...{ run, t, txt, btn, input }}
-                    finish={async ({ access_token }) => {
-                      const { session } = await api("external", {
-                        birth: dob,
-                        accessToken: access_token,
-                      });
-                      await Secure.deleteItemAsync("plan");
-                      await Secure.setItemAsync("session", session);
-                      await load();
-                    }}
-                  />
-                )}
-                {input("Email|ईमेल|ઇમેઇલ", email, E, {
-                  keyboardType: "email-address",
-                  autoCapitalize: "none",
-                })}
-                {input(
-                  "Password (10+)|पासवर्ड (10+)|પાસવર્ડ (10+)",
-                  password,
-                  W,
-                  {
-                    secureTextEntry: true,
-                  },
-                )}
-                {btn(page === "login" ? login : join, auth, true)}
-                {btn(page === "login" ? join : login, () =>
-                  P(page === "login" ? "age" : "login"),
-                )}
+                <Panel
+                  icon="user"
+                  label={t(page === "login" ? login : join)}
+                  tone={c.peach}
+                >
+                  {page === "register" && (
+                    <Providers
+                      {...{ run, t, txt, btn, input }}
+                      finish={async ({ access_token }) => {
+                        const { session } = await api("external", {
+                          birth: dob,
+                          accessToken: access_token,
+                        });
+                        await Secure.deleteItemAsync("plan");
+                        await Secure.setItemAsync("session", session);
+                        await load();
+                      }}
+                    />
+                  )}
+                  {input("Email|ईमेल|ઇમેઇલ", email, E, {
+                    keyboardType: "email-address",
+                    autoCapitalize: "none",
+                  })}
+                  {input(
+                    "Password (10+)|पासवर्ड (10+)|પાસવર્ડ (10+)",
+                    password,
+                    W,
+                    {
+                      secureTextEntry: true,
+                    },
+                  )}
+                  {btn(page === "login" ? login : join, auth, true)}
+                  {btn(page === "login" ? join : login, () =>
+                    P(page === "login" ? "age" : "login"),
+                  )}
+                </Panel>
               </>
             ) : null}
             {busy && txt("…")}

@@ -1,3 +1,4 @@
+import { Panel } from "./Visual";
 import { Dashboard, Art, Scene } from "./Visual";
 import { colors as c } from "./design.json";
 import Billing, { configured } from "./Billing";
@@ -15,36 +16,44 @@ export function Settings({ api, user, exit, t, title, btn, ...rest }) {
   const remove = "Delete account|खाता हटाएँ|ખાતું કાઢો";
   return (
     <>
-      <Billing {...{ api, t, title, btn, ...rest }} />
-      <Review {...{ api, t, title, btn, ...rest }} />
       {title("My account|मेरा खाता|મારું ખાતું")}
-      {rest.txt(
-        "Includes journal and audio. Share the unencrypted file only with someone you trust.|डायरी और ऑडियो शामिल हैं। खुली फ़ाइल केवल विश्वसनीय व्यक्ति को भेजें।|ડાયરી અને અવાજ સામેલ છે. ખુલ્લી ફાઇલ ફક્ત વિશ્વાસુ વ્યક્તિને મોકલો.",
-      )}
-      {btn("Share private export|निजी डेटा साझा करें|ખાનગી માહિતી શેર કરો", () =>
-        rest.run(async () => {
-          const file = new File(Paths.cache, "kinwell-" + Date.now() + ".json");
-          try {
-            if (!(await Lock.authenticateAsync()).success) return;
-            const { recordings, ...snapshot } = await api("export");
-            const voices = [];
-            for (const stamp of recordings)
-              voices.push({
-                stamp,
-                format: "audio/mp4;base64",
-                ...(await api("voices", { action: "get", stamp })),
-              });
-            if (AppState.currentState !== "active") return;
-            file.create();
-            file.write(JSON.stringify({ ...snapshot, voices }, null, 2));
-            await shareAsync(file.uri);
-          } catch {
-            Alert.alert(t("Export failed|निर्यात असफल|નિકાસ નિષ્ફળ"));
-          } finally {
-            if (file.exists) file.delete();
-          }
-        }),
-      )}
+      <Billing {...{ api, t, title, btn, ...rest }} />
+      <Panel
+        icon="shield"
+        label={t("Private data|निजी डेटा|ખાનગી ડેટા")}
+        tone={c.peach}
+      >
+        {rest.txt(
+          "Includes journal and audio. Share the unencrypted file only with someone you trust.|डायरी और ऑडियो शामिल हैं। खुली फ़ाइल केवल विश्वसनीय व्यक्ति को भेजें।|ડાયરી અને અવાજ સામેલ છે. ખુલ્લી ફાઇલ ફક્ત વિશ્વાસુ વ્યક્તિને મોકલો.",
+        )}
+        {btn("Share private export|निजी डेटा साझा करें|ખાનગી માહિતી શેર કરો", () =>
+          rest.run(async () => {
+            const file = new File(
+              Paths.cache,
+              "kinwell-" + Date.now() + ".json",
+            );
+            try {
+              if (!(await Lock.authenticateAsync()).success) return;
+              const { recordings, ...snapshot } = await api("export");
+              const voices = [];
+              for (const stamp of recordings)
+                voices.push({
+                  stamp,
+                  format: "audio/mp4;base64",
+                  ...(await api("voices", { action: "get", stamp })),
+                });
+              if (AppState.currentState !== "active") return;
+              file.create();
+              file.write(JSON.stringify({ ...snapshot, voices }, null, 2));
+              await shareAsync(file.uri);
+            } catch {
+              Alert.alert(t("Export failed|निर्यात असफल|નિકાસ નિષ્ફળ"));
+            } finally {
+              if (file.exists) file.delete();
+            }
+          }),
+        )}
+      </Panel>
       {btn("Sign out|साइन आउट|સાઇન આઉટ", () => exit("logout"))}
       {btn(remove, () =>
         Alert.alert(
@@ -62,6 +71,7 @@ export function Settings({ api, user, exit, t, title, btn, ...rest }) {
           ],
         ),
       )}
+      <Review {...{ api, t, title, btn, ...rest }} />
     </>
   );
 }
@@ -82,7 +92,18 @@ function Player({ minutes, done, btn, title, txt }) {
   }, [end]);
   return (
     <>
-      {title(Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"))}
+      <View
+        style={{
+          alignSelf: "center",
+          padding: 19,
+          borderRadius: 44,
+          backgroundColor: c.surface,
+        }}
+      >
+        {title(
+          Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"),
+        )}
+      </View>
       {left > 0 &&
         btn(end ? "Pause|रोकें|થોભો" : "Resume|जारी रखें|ચાલુ રાખો", () =>
           setEnd(end ? 0 : Date.now() + left * 1000),
@@ -291,51 +312,56 @@ function Mind({
             .map((m) => m.score)
             .join("   "),
       )}
-      {title("Private journal|निजी डायरी|ખાનગી ડાયરી")}
-      {open ? (
-        <>
-          {input(
-            "What helped today?|आज किससे मदद मिली?|આજે શું મદદરૂપ થયું?",
-            entry,
-            J,
-            { multiline: true, maxLength: 1500 },
-          )}
-          {btn(
-            "Save & lock|सहेजें और लॉक करें|સાચવો અને લૉક કરો",
-            () => {
-              if (risk(entry)) help();
-              return entry.trim()
-                ? save(
-                    { journal: [...(data.journal || []), { date, entry }] },
-                    () => {
-                      O(false);
-                      J("");
-                    },
-                  )
-                : O(false);
-            },
-            true,
-          )}
-          <Voice {...{ api, run, btn, txt, t }} />
-          {data.journal
-            ?.slice()
-            .reverse()
-            .map((item, i) => (
-              <Text key={i} style={{ fontSize: 19 }}>
-                {item.date} — {item.entry}
-              </Text>
-            ))}
-        </>
-      ) : (
-        btn("Unlock|खोलें|ખોલો", async () => {
-          const r = await Lock.authenticateAsync();
-          if (r.success) O(true);
-          else
-            Alert.alert(
-              t("Device unlock required|डिवाइस अनलॉक करें|ઉપકરણ અનલૉક કરો"),
-            );
-        })
-      )}
+      <Panel
+        icon="lock"
+        label={t("Private journal|निजी डायरी|ખાનગી ડાયરી")}
+        tone={c.lilac}
+      >
+        {open ? (
+          <>
+            {input(
+              "What helped today?|आज किससे मदद मिली?|આજે શું મદદરૂપ થયું?",
+              entry,
+              J,
+              { multiline: true, maxLength: 1500 },
+            )}
+            {btn(
+              "Save & lock|सहेजें और लॉक करें|સાચવો અને લૉક કરો",
+              () => {
+                if (risk(entry)) help();
+                return entry.trim()
+                  ? save(
+                      { journal: [...(data.journal || []), { date, entry }] },
+                      () => {
+                        O(false);
+                        J("");
+                      },
+                    )
+                  : O(false);
+              },
+              true,
+            )}
+            <Voice {...{ api, run, btn, txt, t }} />
+            {data.journal
+              ?.slice()
+              .reverse()
+              .map((item, i) => (
+                <Text key={i} style={{ fontSize: 19 }}>
+                  {item.date} — {item.entry}
+                </Text>
+              ))}
+          </>
+        ) : (
+          btn("Unlock|खोलें|ખોલો", async () => {
+            const r = await Lock.authenticateAsync();
+            if (r.success) O(true);
+            else
+              Alert.alert(
+                t("Device unlock required|डिवाइस अनलॉक करें|ઉપકરણ અનલૉક કરો"),
+              );
+          })
+        )}
+      </Panel>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { Panel } from "./Visual";
 import React, { useState, useEffect, useRef } from "react";
 import { View, Alert } from "react-native";
 import { File, Paths } from "expo-file-system";
@@ -95,7 +96,7 @@ export default function Voice({ api, run, btn, txt, t }) {
       )}
       {!active &&
         notes.map((stamp) => (
-          <View key={stamp}>
+          <Panel key={stamp} label={t("Voice note|आवाज़|અવાજ")} icon="mic">
             {txt(new Date(stamp).toLocaleString())}
             {btn("Play|सुनें|સાંભળો", () => run(() => play(stamp)))}
             {btn("Stop|रोकें|રોકો", () => player.pause())}
@@ -106,7 +107,7 @@ export default function Voice({ api, run, btn, txt, t }) {
                 await update({ action: "delete", stamp });
               }),
             )}
-          </View>
+          </Panel>
         ))}
     </>
   );

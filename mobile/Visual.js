@@ -333,3 +333,45 @@ export function Week({ data, date, txt, title, btn, card, t }) {
     </>
   );
 }
+
+// Consistent section heading and tap targets for account and care actions.
+export function Panel({ icon, label, children, tone = c.surface }) {
+  return (
+    <View
+      style={{
+        padding: 18,
+        gap: 14,
+        backgroundColor: tone,
+        borderRadius: g.panel,
+      }}
+    >
+      <View style={horizontal}>
+        <View
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 22,
+            backgroundColor: c.mint,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Feather name={icon} size={21} color={c.green} />
+        </View>
+        <Text
+          accessibilityRole="header"
+          style={{
+            fontSize: 20,
+            letterSpacing: -0.4,
+            color: c.ink,
+            fontWeight: "700",
+            flex: 1,
+          }}
+        >
+          {label}
+        </Text>
+      </View>
+      {children}
+    </View>
+  );
+}

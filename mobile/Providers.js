@@ -1,3 +1,4 @@
+import { Panel } from "./Visual";
 import React, { useState } from "react";
 import * as Browser from "expo-web-browser";
 import * as Crypto from "expo-crypto";
@@ -50,7 +51,11 @@ export default function Providers({ run, finish, t, txt, btn, input }) {
     [token, T] = useState("");
   if (!key || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)) return null;
   return (
-    <>
+    <Panel
+      icon="smartphone"
+      label={t("More ways to join|अन्य विकल्प|અન્ય વિકલ્પો")}
+      tone="#e3efdf"
+    >
       {txt("Or sign in or join|या लॉग इन करें या जुड़ें|અથવા પ્રવેશ કરો કે જોડાઓ")}
       {["google", "apple"].map((p) =>
         btn(p === "google" ? "Google" : "Apple", () =>
@@ -93,6 +98,6 @@ export default function Providers({ run, finish, t, txt, btn, input }) {
           )}
         </>
       )}
-    </>
+    </Panel>
   );
 }

@@ -1,3 +1,4 @@
+import { Panel } from "./Visual";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import React, { useState, useEffect } from "react";
@@ -38,14 +39,20 @@ export default function Family({
   return (
     <>
       {title("Family|परिवार|પરિવાર")}
-      {txt(
-        "No emergency monitoring. Check-ins are due by 8 pm India time. A helper can add reminders but cannot read your medicines.|आपात निगरानी नहीं। रात 8 बजे तक चेक-इन करें (भारत)। सहायक रिमाइंडर जोड़ सकता है, दवाएँ देख नहीं सकता।|કટોકટી દેખરેખ નથી. રાત્રે 8 સુધી નોંધ કરો (ભારત). સહાયક યાદ ઉમેરી શકે પણ દવાઓ જોઈ શકતા નથી.",
-      )}
-      {btn(
-        data.ok === date ? "✓  " + date : "I’m OK|मैं ठीक हूँ|હું ઠીક છું",
-        () => save({ ok: date }, refresh),
-        true,
-      )}
+      <Panel
+        icon="heart"
+        label={t("Daily check-in|दैनिक चेक-इन|દૈનિક નોંધ")}
+        tone="#e1efdb"
+      >
+        {txt(
+          "No emergency monitoring. Check-ins are due by 8 pm India time. A helper can add reminders but cannot read your medicines.|आपात निगरानी नहीं। रात 8 बजे तक चेक-इन करें (भारत)। सहायक रिमाइंडर जोड़ सकता है, दवाएँ देख नहीं सकता।|કટોકટી દેખરેખ નથી. રાત્રે 8 સુધી નોંધ કરો (ભારત). સહાયક યાદ ઉમેરી શકે પણ દવાઓ જોઈ શકતા નથી.",
+        )}
+        {btn(
+          data.ok === date ? "✓  " + date : "I’m OK|मैं ठीक हूँ|હું ઠીક છું",
+          () => save({ ok: date }, refresh),
+          true,
+        )}
+      </Panel>
       {btn("Refresh|ताज़ा करें|ફરી જુઓ", () =>
         run(async () => {
           await refresh();
@@ -87,12 +94,22 @@ export default function Family({
         }),
       )}
       {members?.map((m) => (
-        <View key={m.handle} style={card}>
+        <Panel
+          key={m.handle}
+          icon={m.self ? "user" : "users"}
+          label={t(
+            m.self
+              ? "My permissions|मेरी अनुमतियाँ|મારી પરવાનગીઓ"
+              : m.owner
+                ? "Family owner|परिवार प्रमुख|પરિવારના વડા"
+                : "Member|सदस्य|સભ્ય",
+          )}
+        >
           <Text selectable>
             {m.self ? t("You|आप|તમે") + " · " : ""}
             {m.handle}
           </Text>
-          {txt(m.shared ? m.ok || "—" : "Private|निजी|ખાનગી")}
+          {txt(m.shared || m.check ? m.ok || "—" : "Private|निजी|ખાનગી")}
           {m.late &&
             txt(
               "Check-in overdue · reach out directly|चेक-इन बाकी है · संपर्क करें|નોંધ બાકી છે · સંપર્ક કરો",
@@ -147,7 +164,7 @@ export default function Family({
           {!m.self &&
             me.owner &&
             btn("Remove|हटाएँ|કાઢો", () => act("remove", { handle: m.handle }))}
-        </View>
+        </Panel>
       ))}
       {members &&
         (!me || me.owner) &&
@@ -171,20 +188,22 @@ export default function Family({
               { text: "OK", onPress: () => act("leave") },
             ]),
         )}
-      {input("Trusted phone|भरोसेमंद नंबर|વિશ્વાસુ નંબર", phone, P, {
-        keyboardType: "phone-pad",
-      })}
-      {btn("Save contact|नंबर सहेजें|નંબર સાચવો", () =>
-        /^\+?\d{7,15}$/.test(phone) || !phone
-          ? save({ phone })
-          : Alert.alert(t("Check number|नंबर जाँचें|નંબર તપાસો")),
-      )}
-      {data.phone &&
-        btn(
-          "Call|कॉल करें|ફોન કરો",
-          () => Linking.openURL("tel:" + data.phone),
-          true,
+      <Panel icon="phone" label={t("Trusted contact|भरोसेमंद संपर्क|વિશ્વાસુ સંપર્ક")}>
+        {input("Trusted phone|भरोसेमंद नंबर|વિશ્વાસુ નંબર", phone, P, {
+          keyboardType: "phone-pad",
+        })}
+        {btn("Save contact|नंबर सहेजें|નંબર સાચવો", () =>
+          /^\+?\d{7,15}$/.test(phone) || !phone
+            ? save({ phone })
+            : Alert.alert(t("Check number|नंबर जाँचें|નંબર તપાસો")),
         )}
+        {data.phone &&
+          btn(
+            "Call|कॉल करें|ફોન કરો",
+            () => Linking.openURL("tel:" + data.phone),
+            true,
+          )}
+      </Panel>
     </>
   );
 }

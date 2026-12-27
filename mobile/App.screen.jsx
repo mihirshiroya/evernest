@@ -191,3 +191,65 @@ test("offline session exposes cached cards without account or journal access", a
   expect(screen.queryByRole("button", { name: "Mind" })).toBeNull();
   expect(screen.getAllByRole("button", { name: /Start/ })).toHaveLength(3);
 });
+test("OpenUI tabs switch between daily totals, imported steps and review queue", async () => {
+  const { day } = require("./wellness");
+  const date = day();
+  Secure.getItemAsync.mockImplementation(async (k) =>
+    k === "session" ? "token" : null,
+  );
+  fetch.mockImplementation(async (url) => ({
+    ok: true,
+    json: async () =>
+      url.endsWith("/me")
+        ? {
+            band: "adult",
+            data: {
+              steps: { [date]: 6421 },
+              days: { [date]: { 1: true } },
+              durations: { [date]: { 1: 5 } },
+            },
+          }
+        : { role: "expert", items: [] },
+  }));
+  render(<App />);
+  expect(await screen.findByText("1/3")).toBeTruthy();
+  expect(screen.getByText("6421")).toBeTruthy();
+  await press("Track");
+  expect(
+    screen.getByRole("button", { name: "Track", selected: true }),
+  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: date + " · 6421" })).toBeTruthy();
+  await press("Day");
+  expect(screen.getByText(date + "  ·  6421")).toBeTruthy();
+  await press("Week");
+  await press("Me");
+  expect(
+    await screen.findByRole("header", { name: "Expert review" }),
+  ).toBeTruthy();
+});
+test("family check-in panel shows a private member's specifically authorized check-in date", async () => {
+  Secure.getItemAsync.mockImplementation(async (k) =>
+    k === "session" ? "token" : null,
+  );
+  fetch.mockImplementation(async (url) => ({
+    ok: true,
+    json: async () =>
+      url.endsWith("/me")
+        ? { band: "adult", data: {} }
+        : {
+            members: [
+              { self: true, handle: "me", owner: false },
+              {
+                handle: "relative",
+                check: true,
+                shared: false,
+                ok: "2025-07-14",
+              },
+            ],
+          },
+  }));
+  render(<App />);
+  await press("Family");
+  expect(await screen.findByText("2025-07-14")).toBeTruthy();
+  expect(screen.getByRole("header", { name: "Trusted contact" })).toBeTruthy();
+});

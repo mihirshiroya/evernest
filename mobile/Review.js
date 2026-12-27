@@ -1,6 +1,7 @@
+import { Panel } from "./Visual";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-export default function Review({ api, run, btn, title, txt, input, card }) {
+export default function Review({ api, run, btn, title, txt, input, card, t }) {
   const [premium, set] = useState(false),
     [queue, Q] = useState({ items: [] }),
     [fields, F] = useState(Array(6).fill(""));
@@ -16,7 +17,15 @@ export default function Review({ api, run, btn, title, txt, input, card }) {
   if (!queue.role)
     return queue.ref ? <Text selectable>ID · {queue.ref}</Text> : null;
   return (
-    <>
+    <Panel
+      icon="edit-3"
+      label={t(
+        queue.role === "author"
+          ? "Content studio|सामग्री|સામગ્રી"
+          : "Expert review|समीक्षा|સમીક્ષા",
+      )}
+      tone="#e5efe2"
+    >
       {btn("Refresh activities|गतिविधियाँ ताज़ा करें|પ્રવૃત્તિ ફરી જુઓ", () => load())}
       {!!queue.ref && <Text selectable>ID · {queue.ref}</Text>}
       {queue.role === "author" && (
@@ -88,6 +97,6 @@ export default function Review({ api, run, btn, title, txt, input, card }) {
           </View>
         ),
       )}
-    </>
+    </Panel>
   );
 }

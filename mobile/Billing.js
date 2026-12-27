@@ -1,3 +1,4 @@
+import { Panel } from "./Visual";
 import React, { useState, useEffect } from "react";
 import { View, Platform, Linking, Alert } from "react-native";
 import * as N from "expo-notifications";
@@ -55,8 +56,7 @@ export default function Billing({ api, btn, txt, title, t, run, close }) {
   }, []);
   if (!configured) return null;
   return (
-    <View style={{ gap: 12 }}>
-      {title("Membership|सदस्यता|સભ્યપદ")}
+    <Panel icon="award" label={t("Membership|सदस्यता|સભ્યપદ")} tone="#ffefda">
       {close && btn("Close|बंद करें|બંધ કરો", close)}
       {txt(
         "Premium unlocks subscriber activities. Family covers up to six members.|प्रीमियम गतिविधियाँ खोलें। परिवार में छह सदस्य तक।|પ્રીમિયમ પ્રવૃત્તિઓ ખોલો. પરિવારમાં છ સભ્યો સુધી.",
@@ -123,6 +123,6 @@ export default function Billing({ api, btn, txt, title, t, run, close }) {
         </>
       )}
       {btn("Refresh membership|सदस्यता जाँचें|સભ્યપદ તપાસો", () => run(refresh))}
-    </View>
+    </Panel>
   );
 }
