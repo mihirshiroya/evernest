@@ -87,6 +87,18 @@ test("family shares only opted-in status and revokes immediately", async (t) => 
     200,
     "save",
   );
+  const audio = Buffer.from("a private recording").toString("base64");
+  const {
+    notes: [stamp],
+  } = await req(a, { action: "add", audio }, 200, "voices");
+  assert.ok(stamp);
+  await req(b, { action: "get", stamp }, 404, "voices");
+  assert.equal(
+    (await req(a, { action: "get", stamp }, 200, "voices")).audio,
+    audio,
+  );
+  await req(a, { action: "delete", stamp }, 200, "voices");
+  await req(a, { action: "get", stamp }, 404, "voices");
   const { code } = await req(a, { action: "invite" });
   await req(b, { action: "join", code });
   const list = async () => (await req(b, { action: "list" })).members;

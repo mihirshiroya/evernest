@@ -1,3 +1,4 @@
+import Voice from "./Voice";
 import Explore from "./Explore";
 import { risk } from "./library";
 import Family from "./Family";
@@ -6,7 +7,7 @@ import React from "react";
 import { Alert } from "react-native";
 import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
-export function Settings({ user, exit, t, title, btn }) {
+export function Settings({ api, user, exit, t, title, btn }) {
   const remove = "Delete account|खाता हटाएँ|ખાતું કાઢો";
   return (
     <>
@@ -14,15 +15,24 @@ export function Settings({ user, exit, t, title, btn }) {
       {btn(
         "Share private export|निजी डेटा साझा करें|ખાનગી માહિતી શેર કરો",
         async () => {
-          if (
-            user.data.journal?.length &&
-            !(await Lock.authenticateAsync()).success
-          )
-            return;
+          if (!(await Lock.authenticateAsync()).success) return;
           const file = new File(Paths.cache, "kinwell.json");
           try {
             file.write(
-              JSON.stringify({ band: user.band, data: user.data }, null, 2),
+              JSON.stringify(
+                {
+                  band: user.band,
+                  data: user.data,
+                  voices: await Promise.all(
+                    (await api("voices")).notes.map(async (stamp) => ({
+                      stamp,
+                      ...(await api("voices", { action: "get", stamp })),
+                    })),
+                  ),
+                },
+                null,
+                2,
+              ),
             );
             await shareAsync(file.uri);
           } catch {
@@ -186,6 +196,8 @@ function Today({
   );
 }
 function Mind({
+  api,
+  run,
   user: { data },
   save,
   date,
@@ -275,6 +287,7 @@ function Mind({
             },
             true,
           )}
+          <Voice {...{ api, run, btn, txt, t }} />
           {data.journal
             ?.slice()
             .reverse()

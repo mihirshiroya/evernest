@@ -11,6 +11,12 @@
       [
         "expo-local-authentication",
         { "faceIDPermission": "Unlock your private journal." }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Record a voice note for your private journal."
+        }
       ]
     ]
   }

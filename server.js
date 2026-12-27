@@ -48,6 +48,9 @@ async function start(dir = ".data") {
  CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,salt TEXT,password BLOB,band TEXT,data TEXT,rev INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS sessions(sid TEXT PRIMARY KEY,id TEXT REFERENCES users ON DELETE CASCADE,expiry INTEGER);`);
   const sql = (s) => db.prepare(s);
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS voices(id TEXT REFERENCES users ON DELETE CASCADE, stamp INTEGER, payload TEXT, PRIMARY KEY(id,stamp))",
+  );
   const family = require("./family")(db, open);
   const app = await NestFactory.create(App, {
     logger: false,
@@ -131,6 +134,38 @@ async function start(dir = ".data") {
     ).get(sid, Date.now());
     if (!u) return fail(401);
     switch (req.path) {
+      case "/voices": {
+        if (b.action === "add") {
+          if (
+            typeof b.audio !== "string" ||
+            !b.audio.length ||
+            b.audio.length > 240000 ||
+            !/^[A-Za-z0-9+/]+=*$/.test(b.audio)
+          )
+            return fail();
+          const stamp = Date.now();
+          sql("INSERT INTO voices VALUES(?,?,?)").run(
+            u.id,
+            stamp,
+            seal(u.id + ":" + stamp, b.audio),
+          );
+        }
+        if (b.action === "delete" && Number.isSafeInteger(b.stamp))
+          sql("DELETE FROM voices WHERE id=? AND stamp=?").run(u.id, b.stamp);
+        if (b.action === "get") {
+          if (!Number.isSafeInteger(b.stamp)) return fail();
+          const row = sql(
+            "SELECT payload FROM voices WHERE id=? AND stamp=?",
+          ).get(u.id, b.stamp);
+          if (!row) return fail(404);
+          return res.json({ audio: open(u.id + ":" + b.stamp, row.payload) });
+        }
+        return res.json({
+          notes: sql("SELECT stamp FROM voices WHERE id=? ORDER BY stamp DESC")
+            .all(u.id)
+            .map((x) => x.stamp),
+        });
+      }
       case "/family":
         return family(u.id, b, res);
       case "/me":
