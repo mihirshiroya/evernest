@@ -1285,6 +1285,50 @@ strong small {
     margin-bottom: 100px;
   }
 }
+:is(#phone, .snapshot):has(:is(#tabs, .mini-tabs):not(:empty))
+  :is(#scroll, .mini-scroll) {
+  mask-image: linear-gradient(
+    black calc(100% - 114px),
+    transparent calc(100% - 78px)
+  );
+  scroll-padding: 50px 0 112px;
+}
+:is(#phone, .snapshot)[data-screen="today"] :is(#scroll, .mini-scroll) {
+  mask-image: linear-gradient(
+    black calc(100% - 98px),
+    transparent calc(100% - 68px)
+  );
+}
+.panorama {
+  background:
+    linear-gradient(90deg, #ffead1 20%, #ffead1da 47%, transparent 76%),
+    var(--runner) right 44%/72% auto no-repeat,
+    #ffead1;
+}
+.bar .link:focus-visible,
+.link:focus-visible {
+  outline: 3px solid var(--green);
+}
+:is(#scroll, .mini-scroll).big .tile {
+  flex-wrap: wrap;
+}
+:is(#scroll, .mini-scroll).big .tile b {
+  font-size: 23px;
+}
+:is(#scroll, .mini-scroll).big .choice {
+  min-height: 70px;
+}
+:is(#scroll, .mini-scroll).high .on,
+:is(#scroll, .mini-scroll).high .active * {
+  color: white !important;
+}
+:is(#scroll, .mini-scroll).high .button * {
+  color: white !important;
+}
+:is(#scroll, .mini-scroll).high .secondary {
+  color: black !important;
+  background: white;
+}
 </style></head><body>
 <svg aria-hidden="true" style="display:none"><symbol id="i-house" viewBox="0 0 24 24">
   <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />

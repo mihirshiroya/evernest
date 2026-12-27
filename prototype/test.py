@@ -18,6 +18,15 @@ def test_app(browser):
     p.locator('#galleryToggle').click()
     assert p.locator('.thumb').count()==52
     p.locator('.thumb').nth(1).click()
+    click('Track','Track')
+    click('set:day:2')
+    click('set:range:Day')
+    assert '5,127' in p.locator('.dayTotal').inner_text()
+    click('Mind','Mind')
+    click('rotate:1')
+    assert p.locator('.carousel .moon').count()==1
+    p.locator('#library [data-action="Daily plan"]').click()
+    p.wait_for_function("current.name==='Daily plan'")
     click('set:goal:Sleep')
     click('Today','Today')
     assert p.get_by_text('Wind down',exact=True).last.is_visible()
