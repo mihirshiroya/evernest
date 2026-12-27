@@ -300,6 +300,16 @@ export default function Home(p) {
     const timer = setInterval(() => F(day()), 15000);
     return () => clearInterval(timer);
   }, []);
+  if (p.user.offline)
+    return (
+      <>
+        {p.txt(
+          "Offline · Changes are temporary|ऑफ़लाइन · बदलाव अस्थायी हैं|ઑફલાઇન · ફેરફાર કામચલાઉ છે",
+        )}
+        {p.btn("Reconnect|फिर जुड़ें|ફરી જોડાઓ", p.reconnect)}
+        <Today {...p} date={date} key={date} />
+      </>
+    );
   const Page = [Today, Mind, Reminders, Family, Settings][page];
   return (
     <>

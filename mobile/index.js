@@ -112,6 +112,7 @@ function App() {
     if (!res.ok) {
       if (res.status === 401 && token) {
         await Secure.deleteItemAsync("session");
+        await Secure.deleteItemAsync("plan");
         await Notifications.cancelAllScheduledNotificationsAsync().catch(
           () => {},
         );
@@ -141,8 +142,16 @@ function App() {
       B(false);
     }
   }
+  async function cachePlan({ band, data }) {
+    const { goal, minutes } = data;
+    await Secure.setItemAsync(
+      "plan",
+      JSON.stringify({ band, data: { goal, minutes } }),
+    ).catch(() => {});
+  }
   async function load() {
     const u = await api("me");
+    await cachePlan(u);
     U(u);
     P("home");
     W("");
@@ -152,8 +161,16 @@ function App() {
   useEffect(() => {
     run(async () => {
       L(Number(await Secure.getItemAsync("lang")));
-      if (await Secure.getItemAsync("session")) await load();
-      else P("age");
+      if (await Secure.getItemAsync("session")) {
+        try {
+          await load();
+        } catch (err) {
+          const cached = await Secure.getItemAsync("plan");
+          if (!cached || !(await Secure.getItemAsync("session"))) throw err;
+          U({ ...JSON.parse(cached), offline: true });
+          P("home");
+        }
+      } else P("age");
     });
   }, []);
   function auth() {
@@ -163,14 +180,21 @@ function App() {
         password,
         birth: page === "register" ? dob : undefined,
       });
+      await Secure.deleteItemAsync("plan");
       await Secure.setItemAsync("session", session);
       await load();
     });
   }
   function save(patch, after) {
+    if (user.offline) {
+      U({ ...user, data: { ...user.data, ...patch } });
+      after?.();
+      return;
+    }
     return run(async () => {
       const data = { ...user.data, ...patch };
       const { rev } = await api("save", { data, rev: user.rev });
+      await cachePlan({ ...user, data });
       U({ ...user, data, rev });
       await after?.();
     });
@@ -179,6 +203,7 @@ function App() {
     run(async () => {
       await api(path);
       await Secure.deleteItemAsync("session");
+      await Secure.deleteItemAsync("plan");
       await Notifications.cancelAllScheduledNotificationsAsync().catch(
         () => {},
       );
@@ -239,6 +264,7 @@ function App() {
             <Home
               {...{
                 user,
+                reconnect: () => run(load),
                 api,
                 run,
                 save,
