@@ -1,3 +1,5 @@
+import Explore from "./Explore";
+import { risk } from "./library";
 import Family from "./Family";
 import Reminders from "./Reminders";
 import React from "react";
@@ -232,11 +234,11 @@ function Mind({
           "Save mood|दर्ज करें|નોંધો",
           () => {
             const next = [...moods, { date, score, tag, note }];
+            if (low(next) || risk(note)) help();
             save({ moods: next }, () => {
               S(0);
               N("");
               T(null);
-              if (low(next)) help();
             });
           },
           true,
@@ -259,8 +261,9 @@ function Mind({
           )}
           {btn(
             "Save & lock|सहेजें और लॉक करें|સાચવો અને લૉક કરો",
-            () =>
-              entry.trim()
+            () => {
+              if (risk(entry)) help();
+              return entry.trim()
                 ? save(
                     { journal: [...(data.journal || []), { date, entry }] },
                     () => {
@@ -268,7 +271,8 @@ function Mind({
                       J("");
                     },
                   )
-                : O(false),
+                : O(false);
+            },
             true,
           )}
           {data.journal
@@ -310,12 +314,13 @@ export default function Home(p) {
         <Today {...p} date={date} key={date} />
       </>
     );
-  const Page = [Today, Mind, Reminders, Family, Settings][page];
+  const Page = [Today, Explore, Mind, Reminders, Family, Settings][page];
   return (
     <>
       <View style={p.row}>
         {[
           "Today|आज|આજે",
+          "Explore|खोजें|શોધો",
           "Mind|मन|મન",
           "Track|दर्ज करें|નોંધ",
           "Family|परिवार|પરિવાર",

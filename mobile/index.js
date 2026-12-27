@@ -1,3 +1,4 @@
+import { ground } from "./library";
 import * as Notifications from "expo-notifications";
 import { registerRootComponent } from "expo";
 import React, { useState, useEffect } from "react";
@@ -49,6 +50,7 @@ function App() {
     <Pressable
       key={key}
       accessibilityRole="button"
+      accessibilityState={{ disabled: busy }}
       disabled={busy}
       onPress={press}
       style={({ pressed }) => ({
@@ -259,6 +261,14 @@ function App() {
               {btn("Emergency · 112|आपातकाल · 112|કટોકટી · 112", () =>
                 Linking.openURL("tel:112"),
               )}
+              {!!user?.data.phone &&
+                btn("Trusted contact|भरोसेमंद संपर्क|વિશ્વાસુ સંપર્ક", () =>
+                  Linking.openURL("tel:" + user.data.phone),
+                )}
+              {title("Grounding|मन शांत करें|મન શાંત કરો")}
+              {ground.map((s, i) => (
+                <View key={i}>{txt(s)}</View>
+              ))}
             </View>
           ) : page === "home" ? (
             <Home

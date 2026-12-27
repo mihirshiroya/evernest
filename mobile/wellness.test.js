@@ -28,3 +28,10 @@ test("local reminder times and Monday rest reset", () => {
   assert.equal(restCount(log, "2026-01-04"), 2);
   assert.equal(restCount(log, "2026-01-05"), 0);
 });
+test("guided activities and crisis cues in three languages", () => {
+  const { risk, routines, ground } = require("./library");
+  for (const text of [...routines.flat(), ...ground])
+    assert.equal(text.split("|").filter(Boolean).length, 3);
+  for (const cue of ["hurt myself", "आत्महत्या", "આપઘાત"]) assert.ok(risk(cue));
+  assert.ok(!risk("a pleasant day"));
+});
