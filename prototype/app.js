@@ -27,21 +27,12 @@ const lookup = (name) => screens.find((s) => s.name === name);
 const icon = (name) =>
   `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const logo = `<svg viewBox="0 0 42 42"><path fill="#196650" d="M20 39C8 39 1 32 1 18c13 0 19 7 19 21Z"/><path fill="#83ac76" d="M22 39c0-14 6-21 19-21 0 14-7 21-19 21Z"/><circle cx="21" cy="10" r="8" fill="#ed9556"/></svg>Kinwell`;
-const view = (art) =>
-  `<svg viewBox="0 0 100 100" aria-hidden="true">${art}</svg>`;
-const lotus = view(
-  `<ellipse cx="50" cy="81" rx="43" ry="5" fill="#d1c4df"/><path d="M50 73Q9 61 20 25Q58 40 50 73M50 73Q91 61 80 25Q42 40 50 73" fill="#9587c0"/><path d="M50 74Q20 44 50 10Q80 44 50 74" fill="#baabdf"/><path d="M50 75Q15 83 4 47Q34 44 50 75M50 75Q85 83 96 47Q66 44 50 75" fill="#7867a6"/><path d="M50 78Q26 61 50 32Q74 61 50 78" fill="#ded2f7"/><circle cx="50" cy="53" r="7" fill="#f5b554"/>`,
-);
-const move = view(
-  `<circle cx="54" cy="52" r="38" fill="#f5cb97"/><ellipse cx="48" cy="90" rx="42" ry="4" fill="#daad77"/><path d="M52 56 24 87M52 56 68 64 80 87" fill="none" stroke="#245747" stroke-width="13" stroke-linecap="round"/><path d="M43 31 21 43 8 25M52 32Q58 7 81 10" fill="none" stroke="#9a4e33" stroke-width="7" stroke-linecap="round"/><path d="M35 32Q41 25 56 27L63 55Q50 65 40 57Z" fill="#dd6d39"/><circle cx="40" cy="19" r="10" fill="#af5e3a"/><path d="M31 28Q23 3 47 10L51 17 38 16Z" fill="#293e39"/><circle cx="28" cy="10" r="6" fill="#293e39"/>`,
-);
-const water = view(
-  `<ellipse cx="53" cy="88" rx="39" ry="6" fill="#b3d6c6"/><path d="M58 80Q55 37 88 22Q94 64 58 80" fill="#679f78"/><path d="M62 78Q73 47 96 50Q88 76 62 78" fill="#387b61"/><path d="M13 28H69L62 85H21Z" fill="#f9ffef" stroke="#609d99" stroke-width="2"/><path d="M19 43Q29 37 40 43T64 43L59 81H24Z" fill="#7ac2c5"/><circle cx="33" cy="52" r="12" fill="#fbda74" stroke="#fff7c7" stroke-width="3"/><path d="M44 46 56 9H73" fill="none" stroke="#37745d" stroke-width="4"/>`,
-);
-const night = view(
-  `<circle cx="50" cy="50" r="44" fill="#344e67"/><path d="M68 62A29 29 0 0 1 45 19A29 29 0 1 0 68 62" fill="#ffe0a4"/><path d="M69 17l3 10 9 3-9 3-3 10-3-10-9-3 9-3Z" fill="#fff2d9"/><path d="M17 76Q22 64 41 69Q51 46 69 66Q82 62 88 76Z" fill="#b7c9de"/>`,
-);
-const landscape = `<svg viewBox="0 0 344 180" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f9e6c8"/><stop offset="1" stop-color="#f8cc9c"/></linearGradient></defs><rect width="345" height="182" fill="url(#sky)"/><circle cx="274" cy="68" r="38" fill="#ffab5b"/><path d="M220 30q6-3 12 4 4-9 12-9m52-14q5-4 10 0 3-6 9-5" stroke="#875d42" stroke-width="1.6" fill="none"/><path d="M0 123Q112 173 224 97T350 88V181H0" fill="#e2a578"/><path d="M0 105Q146 113 232 159L344 177V181H0" fill="#b2be89"/><path d="M0 170Q171 196 344 84V181H0" fill="#83a577"/><path d="M0 152Q87 126 222 180H0M160 180Q235 163 344 133V180" fill="#467b60"/><g fill="#215645"><path d="M344 180h-92q36-20 92-23M308 171q-41-9-49-43 27 3 49 43m5-4q-29-39-11-70 17 33 11 70m1-4q2-58 30-65-4 42-30 65M282 180q-30 0-52-32 34 6 52 32"/><path d="M0 180V126q22 4 28 54m-6 0q5-34 31-47-6 31-31 47"/></g></svg>`;
+const art = (name) => '<i class="art ' + name + '" aria-hidden="true"></i>';
+const lotus = art("heart"),
+  move = art("yoga"),
+  water = art("water"),
+  night = art("moon");
+const landscape = '<div class="panorama"></div>';
 let current,
   timer,
   timeout,
@@ -50,6 +41,9 @@ let current,
 function reset() {
   state = {
     goal: "Calm",
+    range: "Week",
+    day: 6,
+    focus: 0,
     min: 5,
     done: [0],
     task: 1,
@@ -158,7 +152,7 @@ const toggle = (label, key) =>
   );
 const note = (s) => `<small style="display:block">${s}</small>`;
 const demo = (s) => "demo:" + s;
-const names = ["Today", "Explore", "Mind", "Track", "Family", "Me"];
+const names = design.tabs.labels;
 function library() {
   const q = $("#search input").value.trim().toLowerCase();
   $("#library").innerHTML =
@@ -196,12 +190,29 @@ function render() {
   const active = names[Object.keys(groups).indexOf(g) - 1] || "Today";
   const tab = n === "Medicines" ? "Track" : n === "Support" ? "Mind" : active;
   const root = names.includes(n) || senior || n === "Welcome";
+  $("#phone").dataset.screen = current.id;
+  const profile = row(
+    '<button aria-label="Profile" class="portrait" data-action="Me"></button>',
+    link(
+      icon("footprints") + " " + state.steps.toLocaleString() + " steps",
+      "Step import",
+    ),
+  );
   const top = root
-    ? `<div class="appTitle">${logo}</div>`
-    : row(round("arrow-left", "back"), "<b>" + n + "</b>");
+    ? start
+      ? '<div class="appTitle">' + logo + "</div>"
+      : profile
+    : row(round("chevron-left", "back"), "<b>" + n + "</b>");
+  const right =
+    n === "Today"
+      ? round("zap", "Daily plan")
+      : n === "Support"
+        ? ""
+        : n === "Track"
+          ? round("bell", "Missed check-in")
+          : link("Help", "Support");
   $("#scroll").innerHTML =
-    `<div class="bar">${top}${n === "Today" ? row(round("bell", "Missed check-in"), '<button class="avatar" data-action="Me">M</button>') : n === "Support" ? "" : link("Help", "Support")}</div>` +
-    body(n);
+    '<div class="bar">' + top + right + "</div>" + body(n);
   $("#tabs").innerHTML = (
     start || g === "Staff"
       ? []
@@ -211,7 +222,7 @@ function render() {
   )
     .map(
       (name) =>
-        `<button data-action="${name}" class="${name === tab || name === n ? "on" : ""}">${icon(lookup(name).icon)}${name === "Support" ? "Help" : name}</button>`,
+        `<button data-action="${name}" class="${name === tab || name === n ? "on" : ""}"><span>${icon(lookup(name).icon)}</span>${name === "Support" ? "Help" : name}</button>`,
     )
     .join("");
   $("#scroll").className =
@@ -279,6 +290,128 @@ const staffStory = () =>
       text("આરામથી બેસો. ખભા ઢીલા રાખો."),
     "sand",
   );
+
+function stats(s) {
+  const values = {
+    steps: [s.steps.toLocaleString(), "Steps"],
+    minutes: [s.done.length * s.min, "Minutes"],
+    completed: [s.done.length + "/3", "Activities"],
+  };
+  return (
+    '<div class="stat">' +
+    line(
+      row(icon("zap"), "<h2>Active stats</h2>"),
+      round("arrow-up-right", "Track"),
+    ) +
+    '<div class="values">' +
+    design.stats.items
+      .map(
+        (id) =>
+          '<button data-action="' +
+          (id === "steps" ? "Step import" : "Daily plan") +
+          '"><strong>' +
+          values[id][0] +
+          "</strong>" +
+          values[id][1] +
+          "</button>",
+      )
+      .join("") +
+    "</div></div>"
+  );
+}
+function summary(s) {
+  const values = [6302, 8510, 5127, 7233, 4586, 6790, s.steps],
+    selected = Number(s.day);
+  return (
+    intro("Activity summary") +
+    card(
+      line(
+        row(icon("footprints"), "<h3>Walking steps</h3>"),
+        chips(["Day", "Week"], "range"),
+      ) +
+        (s.range === "Day"
+          ? '<div class="dayTotal">' +
+            values[selected].toLocaleString() +
+            " <small>steps · " +
+            ["Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon"][selected] +
+            "</small></div>" +
+            progress(values[selected] / 100)
+          : '<div class="bars">' +
+            values
+              .map(
+                (value, i) =>
+                  '<button aria-label="' +
+                  value +
+                  ' steps" class="' +
+                  (selected === i ? "current" : "") +
+                  '" data-action="set:day:' +
+                  i +
+                  '"><span style="height:' +
+                  Math.round(value / 92 + 15) +
+                  'px"><b>' +
+                  value.toLocaleString() +
+                  "</b></span>" +
+                  ["Tu", "We", "Th", "Fr", "Sa", "Su", "Mo"][i] +
+                  "</button>",
+              )
+              .join("") +
+            "</div>") +
+        line(note("Last 7 days"), link("Import steps", "Step import")),
+    ) +
+    '<div class="pair">' +
+    card(
+      row(
+        '<i class="round mint">' + icon("droplets") + "</i>",
+        "<b>Water</b>",
+      ) +
+        "<strong>" +
+        s.glass +
+        "<small> glasses</small></strong>" +
+        link("Add a glass", "glass"),
+    ) +
+    card(
+      row('<i class="round sand">' + icon("flame") + "</i>", "<b>Active</b>") +
+        "<strong>" +
+        s.days +
+        "<small> days</small></strong>" +
+        link("View habits", "Habit builder"),
+    ) +
+    "</div>" +
+    card(
+      line(
+        row(icon("trophy"), "<h2>Daily goals</h2>"),
+        round("plus", "Habit builder"),
+      ) +
+        menus(
+          ["Water reminders", "Daily", "Water reminders"],
+          ["Medicines", "1 scheduled"],
+          ["Bedtime reminder", "10:00 PM"],
+          ["Step import", s.steps.toLocaleString() + " steps"],
+        ),
+    ) +
+    heading("This week") +
+    progress((s.days * 100) / 7)
+  );
+}
+function wellbeing(s) {
+  const i = s.focus,
+    items = [
+      ["Mind & body", lotus],
+      ["Rest & sleep", night],
+      ["Gentle movement", move],
+    ];
+  return (
+    intro(items[i][0]) +
+    '<div class="labels"><span>Mind</span><span>Movement</span><span>Rest</span></div>' +
+    '<div class="carousel">' +
+    round("chevron-left", "rotate:-1") +
+    items[i][1] +
+    round("chevron-right", "rotate:1") +
+    "</div>" +
+    tile("Evening", "Wind down", "Sleep routine", night, "mint", "Wind down") +
+    tile("Guided", "Chair yoga", "5 min · Seated", move, "sand", "Chair yoga")
+  );
+}
 function body(n) {
   const s = state,
     a = tasks()[s.task],
@@ -320,12 +453,16 @@ function body(n) {
               "sand",
             )
           : "") +
-        hero(
-          "Good morning,<br>Mira",
-          "Monday, 14 July",
-          "",
-          d + " of 3 complete",
-        ) +
+        (n === "Today"
+          ? '<div class="welcome">' +
+            intro("Hey, Mira", "Monday, 14 July") +
+            row(
+              text("A little time for you."),
+              link(icon("flame") + " " + s.days + " days", "Track"),
+            ) +
+            "</div>" +
+            stats(s)
+          : intro("Your saved activities")) +
         line(
           "<h2>Your daily plan</h2>",
           link(icon("list-filter") + " " + s.goal, "Daily plan"),
@@ -575,7 +712,8 @@ function body(n) {
       );
     case "Mind":
       return (
-        intro("How do you feel?", "Check in with yourself, just as you are.") +
+        wellbeing(s) +
+        heading("How do you feel?") +
         card(
           line(
             ...["frown", "meh", "circle-user-round", "smile", "smile-plus"].map(
@@ -700,25 +838,7 @@ function body(n) {
       );
 
     case "Track":
-      return (
-        intro("Track your day") +
-        card(
-          line(heading("Water"), icon("droplets")) +
-            heading(s.glass + " glasses") +
-            row(
-              btn("Add a glass", "glass"),
-              btn("Remind me", "Water reminders", "secondary"),
-            ),
-          "sky",
-        ) +
-        days +
-        menus(
-          ["Morning walk", "Daily · 7:30 AM", "Habit builder"],
-          ["Medicines", "1 scheduled"],
-          ["Bedtime reminder", "10:00 PM"],
-          ["Step import", s.steps.toLocaleString() + " steps"],
-        )
-      );
+      return summary(s);
     case "Habit builder":
       return (
         intro("Build a habit", "A small promise to yourself.") +
@@ -1208,6 +1328,9 @@ function action(str) {
       library();
       return;
     }
+    case "rotate":
+      s.focus = (s.focus + Number(v) + 3) % 3;
+      break;
     case "set":
       s[v] = ["mood", "min"].includes(v) ? +value : value;
       break;

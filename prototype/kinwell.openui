@@ -1,0 +1,5 @@
+root = WellnessShell(colors, geometry, tabs, stats)
+colors = Palette("#FAF4E9", "#FFFDF6", "#15130F", "#285740", "#15100F", "#FFEFDA", "#B5E0CA", "#FF9B43", "#EDE3F3", "#625E56")
+geometry = Shape(30, 18, 21, 48)
+tabs = Navigation(["Today","Explore","Mind","Track","Family","Me"], ["home","compass","heart","bar-chart-2","users","user"])
+stats = Summary(["steps","minutes","completed"])

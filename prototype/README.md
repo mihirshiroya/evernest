@@ -18,4 +18,8 @@ npm start
 
 The server uses Python 3 on port 4173 and serves only the public folder. Open the root path. After a cloud restart, rerun `npm start`. To run the browser checks with Chromium and Python Playwright installed, keep the server running and execute `python test.py` in a second terminal.
 
-Icons are from Lucide. DM Sans and Fraunces are bundled through Fontsource. The standalone file includes their licenses.
+Icons are from Lucide. DM Sans is bundled through Fontsource. The standalone file includes their licenses.
+
+## Design system
+
+The OpenUI Lang specification in `kinwell.openui` defines palette, geometry, navigation and summary order for the prototype and native app. The build parses it with @openuidev/lang-core and writes `../mobile/design.json`. Commit both the generated JSON and HTML when changing the specification. Original runner photography-style imagery and the botanical sprite are in `../mobile/art`. The prototype embeds WebP versions for offline use.

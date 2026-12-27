@@ -1,0 +1,45 @@
+{
+  "colors": {
+    "paper": "#FAF4E9",
+    "surface": "#FFFDF6",
+    "ink": "#15130F",
+    "green": "#285740",
+    "dock": "#15100F",
+    "peach": "#FFEFDA",
+    "mint": "#B5E0CA",
+    "orange": "#FF9B43",
+    "lilac": "#EDE3F3",
+    "muted": "#625E56"
+  },
+  "geometry": {
+    "panel": 30,
+    "control": 18,
+    "gutter": 21,
+    "touch": 48
+  },
+  "tabs": {
+    "labels": [
+      "Today",
+      "Explore",
+      "Mind",
+      "Track",
+      "Family",
+      "Me"
+    ],
+    "icons": [
+      "home",
+      "compass",
+      "heart",
+      "bar-chart-2",
+      "users",
+      "user"
+    ]
+  },
+  "stats": {
+    "items": [
+      "steps",
+      "minutes",
+      "completed"
+    ]
+  }
+}
