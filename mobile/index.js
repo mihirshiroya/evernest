@@ -26,8 +26,10 @@ const base =
 const pine = "#16483f",
   paper = "#faf8ef";
 let blocked = false;
-function App() {
-  const [lang, L] = useState(0),
+export function App() {
+  const [contrast, C] = useState(false),
+    [large, G] = useState(false),
+    [lang, L] = useState(0),
     [page, P] = useState("loading"),
     [dob, D] = useState(""),
     [email, E] = useState(""),
@@ -37,31 +39,69 @@ function App() {
     [help, H] = useState(false);
   const t = (s) => s.split("|")[lang] || s.split("|")[0];
   const senior = user?.band === "senior";
-  const fontSize = senior ? 21 : 17;
+  const fontSize = large ? 24 : senior ? 21 : 17;
+  const language = ["en-IN", "hi-IN", "gu-IN"][lang];
   const txt = (s, style) => (
-    <Text style={[{ color: pine, fontSize }, style]}>{t(s)}</Text>
+    <Text
+      accessibilityLanguage={language}
+      style={[
+        { color: pine, fontSize },
+        style,
+        contrast && {
+          color: ["white", "#cee4cd"].includes(style?.color)
+            ? "white"
+            : "black",
+        },
+      ]}
+    >
+      {t(s)}
+    </Text>
   );
-  const title = (s) =>
-    txt(s, {
-      fontSize: senior ? 36 : 31,
-      fontWeight: "600",
-      letterSpacing: -0.6,
-    });
-  const btn = (s, press, active = false, key = s) => (
+  const title = (s) => (
+    <Text
+      accessibilityRole="header"
+      accessibilityLanguage={language}
+      style={{
+        color: contrast ? "black" : pine,
+        fontSize: senior || large ? 36 : 31,
+        fontWeight: "600",
+        letterSpacing: -0.6,
+      }}
+    >
+      {t(s)}
+    </Text>
+  );
+  const btn = (
+    s,
+    press,
+    active = false,
+    key = s,
+    immediate = false,
+    selected,
+  ) => (
     <Pressable
       key={key}
       accessibilityRole="button"
-      accessibilityState={{ disabled: busy }}
-      disabled={busy}
+      accessibilityLanguage={language}
+      accessibilityState={{ disabled: busy && !immediate, selected }}
+      disabled={busy && !immediate}
       onPress={press}
       style={({ pressed }) => ({
-        backgroundColor: active ? pine : "#e2eee3",
+        backgroundColor: contrast
+          ? active
+            ? "black"
+            : "white"
+          : active
+            ? pine
+            : "#e2eee3",
         borderRadius: 22,
+        maxWidth: "100%",
+        borderWidth: contrast ? 2 : 0,
         minHeight: senior ? 60 : 49,
         justifyContent: "center",
         paddingHorizontal: 15,
         paddingVertical: 9,
-        opacity: pressed || busy ? 0.6 : 1,
+        opacity: pressed || (busy && !immediate) ? 0.6 : 1,
       })}
     >
       {txt(s, {
@@ -163,6 +203,8 @@ function App() {
   }
   useEffect(() => {
     run(async () => {
+      C((await Secure.getItemAsync("contrast")) === "1");
+      G((await Secure.getItemAsync("large")) === "1");
       L(Number(await Secure.getItemAsync("lang")));
       if (await Secure.getItemAsync("session")) {
         try {
@@ -214,6 +256,11 @@ function App() {
       P("login");
     });
   }
+  const urgent = (s, fn, active = false) => btn(s, fn, active, s, true);
+  const scroll = React.useRef(null);
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [page, help]);
   const login = "Sign in|साइन इन|સાઇન ઇન",
     join = "Create account|खाता बनाएँ|ખાતું બનાવો";
   return (
@@ -221,6 +268,7 @@ function App() {
       <SafeAreaView style={{ flex: 1, backgroundColor: paper }}>
         <StatusBar barStyle="dark-content" />
         <ScrollView
+          ref={scroll}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: 20,
@@ -236,7 +284,7 @@ function App() {
               fontWeight: "800",
               letterSpacing: -1,
             })}
-            {btn(help ? "Back|वापस|પાછા" : "Help|मदद|મદદ", () => H(!help))}
+            {urgent(help ? "Back|वापस|પાછા" : "Help|मदद|મદદ", () => H(!help))}
           </View>
           <View style={row}>
             {["English", "हिन्दी", "ગુજરાતી"].map((s, i) =>
@@ -248,22 +296,51 @@ function App() {
                     L(i);
                   }),
                 i === lang,
+                s,
+                false,
+                i === lang,
               ),
+            )}
+          </View>
+          <View style={row}>
+            {btn(
+              "A+ · Large|बड़ा पाठ|મોટું લખાણ",
+              () =>
+                run(async () => {
+                  await Secure.setItemAsync("large", large ? "0" : "1");
+                  G(!large);
+                }),
+              large,
+              "size",
+              false,
+              large,
+            )}
+            {btn(
+              "Contrast|कंट्रास्ट|કોન્ટ્રાસ્ટ",
+              () =>
+                run(async () => {
+                  await Secure.setItemAsync("contrast", contrast ? "0" : "1");
+                  C(!contrast);
+                }),
+              contrast,
+              "contrast",
+              false,
+              contrast,
             )}
           </View>
           {help ? (
             <View style={{ ...card, backgroundColor: "#fce1cc" }}>
               {title("Support in India|भारत में सहायता|ભારતમાં મદદ")}
-              {btn(
+              {urgent(
                 "Tele-MANAS · 14416",
                 () => Linking.openURL("tel:14416"),
                 true,
               )}
-              {btn("Emergency · 112|आपातकाल · 112|કટોકટી · 112", () =>
+              {urgent("Emergency · 112|आपातकाल · 112|કટોકટી · 112", () =>
                 Linking.openURL("tel:112"),
               )}
               {!!user?.data.phone &&
-                btn("Trusted contact|भरोसेमंद संपर्क|વિશ્વાસુ સંપર્ક", () =>
+                urgent("Trusted contact|भरोसेमंद संपर्क|વિશ્વાસુ સંપર્ક", () =>
                   Linking.openURL("tel:" + user.data.phone),
                 )}
               {title("Grounding|मन शांत करें|મન શાંત કરો")}
@@ -287,6 +364,7 @@ function App() {
                 input,
                 row,
                 card,
+                urgent,
                 help: () => H(true),
               }}
             />

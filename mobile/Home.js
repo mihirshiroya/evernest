@@ -279,7 +279,7 @@ function Mind({
           true,
         )}
       {txt(
-        "Last 7 · " +
+        t("Last 7 · |पिछले 7 · |છેલ્લી 7 · ") +
           moods
             .slice(-7)
             .map((m) => m.score)
@@ -334,6 +334,7 @@ function Mind({
   );
 }
 export default function Home(p) {
+  const [more, expand] = useState(false);
   const [page, set] = useState(0),
     [date, F] = useState(day());
   useEffect(() => {
@@ -353,16 +354,43 @@ export default function Home(p) {
   const Page = [Today, Explore, Mind, Reminders, Family, Settings][page];
   return (
     <>
-      <View style={p.row}>
-        {[
-          "Today|आज|આજે",
-          "Explore|खोजें|શોધો",
-          "Mind|मन|મન",
-          "Track|दर्ज करें|નોંધ",
-          "Family|परिवार|પરિવાર",
-          "Me|मैं|હું",
-        ].map((s, i) => p.btn(s, () => set(i), page === i))}
-      </View>
+      {p.user.band === "senior" && (
+        <View style={{ gap: 8 }}>
+          {[
+            ["Today|आज|આજે", 0],
+            ["Medicines|दवाएँ|દવાઓ", 3],
+            ["Family|परिवार|પરિવાર", 4],
+          ].map(([name, i]) =>
+            p.btn(
+              name,
+              () => {
+                set(i);
+                expand(false);
+              },
+              i === page,
+              name,
+              false,
+              i === page,
+            ),
+          )}
+          {p.urgent("Help now|अभी मदद|હમણાં મદદ", p.help)}
+          {p.btn(more ? "Less|कम|ઓછું" : "More|और|વધુ", () => expand(!more))}
+        </View>
+      )}
+      {(more || p.user.band !== "senior") && (
+        <View style={p.row}>
+          {[
+            "Today|आज|આજે",
+            "Explore|खोजें|શોધો",
+            "Mind|मन|મન",
+            "Track|दर्ज करें|નોંધ",
+            "Family|परिवार|પરિવાર",
+            "Me|मैं|હું",
+          ].map((s, i) =>
+            p.btn(s, () => set(i), page === i, s, false, page === i),
+          )}
+        </View>
+      )}
       <Page {...p} date={date} key={date} />
     </>
   );
