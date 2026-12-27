@@ -63,3 +63,34 @@ function restCount(log, date) {
 }
 module.exports.clock = clock;
 module.exports.restCount = restCount;
+// Traverse local calendar days, including days across a DST change.
+function recent(item, now = new Date()) {
+  const result = { ...item.log };
+  if (item.type !== 3 || !clock(item.time)) return result;
+  const { hour, minute } = clock(item.time);
+  const created = item.created ?? Number(item.id.replace("kin-", ""));
+  for (let i = 0; i < 7; i++) {
+    const due = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - i,
+      hour,
+      minute,
+    );
+    if (due >= created && now - due >= 3600000) result[day(due)] ??= 4;
+  }
+  return result;
+}
+function streak(log, date) {
+  let count = 0;
+  const d = new Date(date);
+  for (let i = 0; i <= Object.keys(log).length; i++) {
+    const value = log[d.toISOString().slice(0, 10)];
+    if (value === 0) count++;
+    else if (i && value !== 1) break;
+    d.setUTCDate(d.getUTCDate() - 1);
+  }
+  return count;
+}
+module.exports.recent = recent;
+module.exports.streak = streak;

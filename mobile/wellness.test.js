@@ -35,3 +35,22 @@ test("guided activities and crisis cues in three languages", () => {
   for (const cue of ["hurt myself", "आत्महत्या", "આપઘાત"]) assert.ok(risk(cue));
   assert.ok(!risk("a pleasant day"));
 });
+test("medicine grace period crosses midnight and respects creation and manual logs", () => {
+  const { recent, streak } = require("./wellness");
+  const item = {
+    type: 3,
+    time: "23:30",
+    created: +new Date(2026, 0, 1),
+    log: {},
+  };
+  assert.deepEqual(recent(item, new Date(2026, 0, 2, 0, 29)), {});
+  assert.deepEqual(recent(item, new Date(2026, 0, 2, 0, 30)), {
+    "2026-01-01": 4,
+  });
+  item.log["2026-01-01"] = 3;
+  assert.deepEqual(recent(item, new Date(2026, 0, 2, 0, 31)), item.log);
+  assert.equal(
+    streak({ "2026-01-01": 0, "2026-01-02": 1, "2026-01-03": 0 }, "2026-01-04"),
+    2,
+  );
+});

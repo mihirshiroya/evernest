@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, Alert, Platform } from "react-native";
 import * as N from "expo-notifications";
-import { clock, restCount } from "./wellness";
+import { clock, restCount, recent, streak } from "./wellness";
 N.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
@@ -21,6 +21,7 @@ const statuses = [
   "Rest|आराम|આરામ",
   "Taken|ली|લીધી",
   "Skipped|छोड़ी|છોડી",
+  "Missed · no log after 1 hour|एक घंटे तक दर्ज नहीं|એક કલાક સુધી નોંધ નથી",
 ];
 async function schedule(item, t) {
   if (Platform.OS === "android")
@@ -59,6 +60,11 @@ export default function Reminders({
     [name, S] = useState(""),
     [time, M] = useState("08:00");
   const items = data.items || [];
+  const [now, tick] = useState(new Date());
+  React.useEffect(() => {
+    const timer = setInterval(() => tick(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
   async function enable(item) {
     try {
       await schedule(item, t);
@@ -85,9 +91,15 @@ export default function Reminders({
             ),
           });
         const medicine = item.type === 3;
+        const history = recent(item, now);
         return (
           <View key={item.id} style={card}>
             {txt(types[item.type])}
+            {item.type === 0 &&
+              txt(
+                t("Active days · |सक्रिय दिन · |સક્રિય દિવસ · ") +
+                  streak(item.log, date),
+              )}
             <Text style={{ fontSize: 22 }}>
               {item.name} {item.time}
             </Text>
@@ -101,12 +113,12 @@ export default function Reminders({
                 btn(statuses[i], () => mark(i), item.log[date] === i),
               )}
             </View>
-            {Object.keys(item.log)
+            {Object.keys(history)
               .sort()
               .slice(-7)
               .map((d) => (
                 <Text key={d}>
-                  {d} · {t(statuses[item.log[d]])}
+                  {d} · {t(statuses[history[d]])}
                 </Text>
               ))}
             {btn("Enable on device|अलर्ट चालू करें|એલર્ટ ચાલુ કરો", () =>
@@ -144,6 +156,7 @@ export default function Reminders({
             );
           const item = {
             id: "kin-" + Date.now(),
+            created: Date.now(),
             name: name.trim(),
             type,
             time,
