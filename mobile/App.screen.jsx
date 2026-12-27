@@ -1,3 +1,8 @@
+jest.mock("expo-font", () => ({ useFonts: () => [true] }));
+jest.mock("@expo/vector-icons/Feather", () => () => null);
+jest.mock("expo-linear-gradient", () => ({
+  LinearGradient: require("react-native").View,
+}));
 import React from "react";
 import {
   render,

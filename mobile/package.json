@@ -9,13 +9,17 @@
     "test": "jest --runInBand"
   },
   "dependencies": {
+    "@expo-google-fonts/dm-sans": "^0.4.2",
     "@expo/config-plugins": "~54.0.0",
+    "@expo/vector-icons": "^15.1.1",
     "expo": "^54.0.38",
     "expo-asset": "~12.0.14",
     "expo-audio": "~1.1.1",
     "expo-build-properties": "~1.0.10",
     "expo-crypto": "~15.0.9",
     "expo-file-system": "~19.0.21",
+    "expo-font": "~14.0.12",
+    "expo-linear-gradient": "~15.0.8",
     "expo-local-authentication": "~17.0.8",
     "expo-notifications": "^0.32.17",
     "expo-secure-store": "~15.0.8",

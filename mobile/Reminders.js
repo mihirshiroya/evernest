@@ -1,3 +1,4 @@
+import { Week } from "./Visual";
 import Explore from "./Explore";
 import steps from "./steps";
 import React, { useState } from "react";
@@ -109,6 +110,9 @@ export default function Reminders({
     );
   return (
     <>
+      {band !== "senior" && (
+        <Week {...{ data, date, txt, title, btn, card, t }} />
+      )}
       {title("Daily reminders|दैनिक याद|દૈનિક યાદ")}
       {txt(
         "Alerts can be delayed. Use a backup for medicines.|सूचना में देरी हो सकती है। दवा के लिए दूसरा अलार्म रखें।|સૂચના મોડી આવી શકે. દવા માટે બીજું એલાર્મ રાખો.",

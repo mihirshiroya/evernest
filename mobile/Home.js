@@ -1,3 +1,5 @@
+import { Dashboard, Art, Scene } from "./Visual";
+import { colors as c } from "./design.json";
 import Billing, { configured } from "./Billing";
 import Review from "./Review";
 import Voice from "./Voice";
@@ -90,6 +92,9 @@ function Player({ minutes, done, btn, title, txt }) {
   );
 }
 function Today({
+  large,
+  contrast,
+  scrollTop,
   user: { data, band, offline },
   save,
   txt,
@@ -116,32 +121,12 @@ function Today({
   const cards = plan(band, goal, minutes);
   return (
     <>
-      <View style={{ ...card, backgroundColor: "#184c43" }}>
-        {txt("TODAY   /   आज   /   આજે", {
-          letterSpacing: 2,
-          color: "#cee4cd",
-          fontSize: 14,
-        })}
-        {txt(date, { color: "white", fontSize: 30, fontWeight: "600" })}
-        <View style={row}>
-          {cards.map((_, i) => (
-            <View
-              key={i}
-              style={{
-                height: 7,
-                borderRadius: 6,
-                flex: 1,
-                backgroundColor: done[i] ? "#ffca82" : "#487369",
-              }}
-            />
-          ))}
-        </View>
-        {txt(Object.values(done).filter(Boolean).length + " / 3   ✓", {
-          color: "white",
-        })}
-      </View>
       {playing === null && (
         <>
+          <Dashboard
+            {...{ data, date, done, txt, title, t, card, large, contrast }}
+          />
+          {title("Your daily plan|आज की योजना|આજની યોજના")}
           <View style={row}>
             {["Calm|शांति|શાંતિ", "Sleep|नींद|ઊંઘ", "Energy|ऊर्जा|ઊર્જા"].map(
               (g, i) => btn(g, () => save({ goal: i }), goal === i),
@@ -164,9 +149,10 @@ function Today({
             key={i}
             style={{
               ...card,
-              backgroundColor: ["#e4def8", "#f7dfbb", "#cbe8dd"][i],
+              backgroundColor: [c.lilac, c.peach, c.surface][i],
             }}
           >
+            <Art index={i} size={playing === i ? 160 : 88} />
             {txt(
               [
                 "01   MIND|01   मन|01   મન",
@@ -184,10 +170,15 @@ function Today({
                   done={() =>
                     save(
                       {
+                        durations: {
+                          ...data.durations,
+                          [date]: { ...data.durations?.[date], [i]: minutes },
+                        },
                         days: { ...data.days, [date]: { ...done, [i]: true } },
                       },
                       () => {
                         play(null);
+                        scrollTop();
                         if (
                           configured &&
                           !offline &&
@@ -205,7 +196,10 @@ function Today({
                 done[i]
                   ? "✓  Repeat|✓  दोहराएँ|✓  ફરી કરો"
                   : "Start  →|शुरू करें  →|શરૂ કરો  →",
-                () => play(i),
+                () => {
+                  play(i);
+                  scrollTop();
+                },
                 !done[i],
               )
             )}
@@ -229,6 +223,7 @@ function Mind({
   help,
   t,
 }) {
+  const [focus, select] = useState(0);
   const [score, S] = useState(0),
     [note, N] = useState(""),
     [tag, T] = useState(null),
@@ -246,6 +241,20 @@ function Mind({
   const moods = data.moods || [];
   return (
     <>
+      {title("Mind & body|मन और शरीर|મન અને શરીર")}
+      <View style={row}>
+        {["Mind|मन|મન", "Move|गति|હલનચલન", "Rest|आराम|આરામ"].map((label, i) =>
+          btn(label, () => select(i), i === focus, label, false, i === focus),
+        )}
+      </View>
+      <Scene index={[0, 1, 3][focus]} size={206} />
+      {txt(
+        [
+          "Pause and notice your mood.|अपना मन देखें।|તમારું મન અનુભવો.",
+          "Relax your shoulders.|कंधे ढीले रखें।|ખભા ઢીલા રાખો.",
+          "Set aside a quiet moment.|शांति से कुछ पल बिताएँ।|શાંતિથી થોડો સમય વિતાવો.",
+        ][focus],
+      )}
       {title("How do you feel?|कैसा लग रहा है?|કેમ લાગે છે?")}
       {txt(
         "1 · Very low    5 · Great|1 · बहुत उदास    5 · बहुत अच्छा|1 · ખૂબ ઉદાસ    5 · ખૂબ સારું",
@@ -332,8 +341,9 @@ function Mind({
 }
 export default function Home(p) {
   const [more, expand] = useState(false);
-  const [page, set] = useState(0),
-    [date, F] = useState(day());
+  const page = p.tab,
+    set = p.setTab;
+  const [date, F] = useState(day());
   useEffect(() => {
     const timer = setInterval(() => F(day()), 15000);
     return () => clearInterval(timer);
@@ -374,7 +384,7 @@ export default function Home(p) {
           {p.btn(more ? "Less|कम|ઓછું" : "More|और|વધુ", () => expand(!more))}
         </View>
       )}
-      {(more || p.user.band !== "senior") && (
+      {more && p.user.band === "senior" && (
         <View style={p.row}>
           {[
             "Today|आज|આજે",

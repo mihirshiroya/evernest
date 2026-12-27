@@ -1,3 +1,4 @@
+import { Scene } from "./Visual";
 import React, { useEffect, useState } from "react";
 import { View, Alert } from "react-native";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
@@ -58,6 +59,7 @@ export default function Explore({
       <View style={row}>
         {routines.map(([name], n) => btn(name, () => set(n), i === n, n))}
       </View>
+      <Scene index={windDown || i === 5 ? 3 : i === 0 ? 0 : 1} />
       <View style={card}>
         {title(routines[i][0])}
         {txt(routines[i][1])}

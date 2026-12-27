@@ -1,3 +1,6 @@
+import { useFonts } from "expo-font";
+import { colors as c, geometry as g } from "./design.json";
+import { Dock, Banner } from "./Visual";
 import Providers from "./Providers";
 import { ground } from "./library";
 import * as Notifications from "expo-notifications";
@@ -23,10 +26,15 @@ const base =
   (Platform.OS === "android"
     ? "http://10.0.2.2:3000"
     : "http://127.0.0.1:3000");
-const pine = "#16483f",
-  paper = "#faf8ef";
+const pine = c.ink,
+  paper = c.paper;
 let blocked = false;
 export function App() {
+  const [loaded] = useFonts({
+    DM: require("@expo-google-fonts/dm-sans/400Regular/DMSans_400Regular.ttf"),
+    DMBold: require("@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf"),
+  });
+  const [tab, setTab] = useState(0);
   const [contrast, C] = useState(false),
     [large, G] = useState(false),
     [lang, L] = useState(0),
@@ -38,6 +46,7 @@ export function App() {
     [busy, B] = useState(false),
     [help, H] = useState(false);
   const t = (s) => s.split("|")[lang] || s.split("|")[0];
+  const styled = loaded && lang === 0;
   const senior = user?.band === "senior";
   const fontSize = large ? 24 : senior ? 21 : 17;
   const language = ["en-IN", "hi-IN", "gu-IN"][lang];
@@ -47,6 +56,10 @@ export function App() {
       style={[
         { color: pine, fontSize },
         style,
+        styled && {
+          fontFamily: style?.fontWeight ? "DMBold" : "DM",
+          fontWeight: "normal",
+        },
         contrast && {
           color: ["white", "#cee4cd"].includes(style?.color)
             ? "white"
@@ -64,8 +77,9 @@ export function App() {
       style={{
         color: contrast ? "black" : pine,
         fontSize: senior || large ? 36 : 31,
-        fontWeight: "600",
-        letterSpacing: -0.6,
+        fontFamily: styled ? "DMBold" : undefined,
+        fontWeight: styled ? "normal" : "700",
+        letterSpacing: lang === 0 ? -1.1 : 0,
       }}
     >
       {t(s)}
@@ -92,12 +106,12 @@ export function App() {
             ? "black"
             : "white"
           : active
-            ? pine
-            : "#e2eee3",
-        borderRadius: 22,
+            ? c.green
+            : c.surface,
+        borderRadius: g.control,
         maxWidth: "100%",
         borderWidth: contrast ? 2 : 0,
-        minHeight: senior ? 60 : 49,
+        minHeight: senior ? 60 : g.touch,
         justifyContent: "center",
         paddingHorizontal: 15,
         paddingVertical: 9,
@@ -118,10 +132,10 @@ export function App() {
       placeholderTextColor="#516b64"
       {...{ value, onChangeText }}
       style={{
-        borderRadius: 17,
+        borderRadius: g.control,
         borderWidth: 1,
-        borderColor: "#79998b",
-        backgroundColor: "white",
+        borderColor: "#c6bead",
+        backgroundColor: c.surface,
         padding: 15,
         fontSize,
         color: pine,
@@ -139,8 +153,8 @@ export function App() {
   const card = {
     padding: 20,
     gap: 14,
-    borderRadius: 26,
-    backgroundColor: "#fff",
+    borderRadius: g.panel,
+    backgroundColor: c.surface,
   };
   async function api(path, body = {}) {
     const token = await Secure.getItemAsync("session");
@@ -260,185 +274,218 @@ export function App() {
   const scroll = React.useRef(null);
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [page, help]);
+  }, [page, help, tab]);
+  useEffect(() => {
+    if (page !== "home") setTab(0);
+  }, [page]);
   const login = "Sign in|साइन इन|સાઇન ઇન",
     join = "Create account|खाता बनाएँ|ખાતું બનાવો";
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: paper }}>
         <StatusBar barStyle="dark-content" />
-        <ScrollView
-          ref={scroll}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            padding: 20,
-            gap: 19,
-            maxWidth: 650,
-            width: "100%",
-            alignSelf: "center",
-          }}
-        >
-          <View style={{ ...row, justifyContent: "space-between" }}>
-            {txt("✳  kinwell", {
-              fontSize: 26,
-              fontWeight: "800",
-              letterSpacing: -1,
-            })}
-            {urgent(help ? "Back|वापस|પાછા" : "Help|मदद|મદદ", () => H(!help))}
-          </View>
-          <View style={row}>
-            {["English", "हिन्दी", "ગુજરાતી"].map((s, i) =>
-              btn(
-                s,
-                () =>
-                  run(async () => {
-                    await Secure.setItemAsync("lang", String(i));
-                    L(i);
-                  }),
-                i === lang,
-                s,
-                false,
-                i === lang,
-              ),
-            )}
-          </View>
-          <View style={row}>
-            {btn(
-              "A+ · Large|बड़ा पाठ|મોટું લખાણ",
-              () =>
-                run(async () => {
-                  await Secure.setItemAsync("large", large ? "0" : "1");
-                  G(!large);
-                }),
-              large,
-              "size",
-              false,
-              large,
-            )}
-            {btn(
-              "Contrast|कंट्रास्ट|કોન્ટ્રાસ્ટ",
-              () =>
-                run(async () => {
-                  await Secure.setItemAsync("contrast", contrast ? "0" : "1");
-                  C(!contrast);
-                }),
-              contrast,
-              "contrast",
-              false,
-              contrast,
-            )}
-          </View>
-          {help ? (
-            <View style={{ ...card, backgroundColor: "#fce1cc" }}>
-              {title("Support in India|भारत में सहायता|ભારતમાં મદદ")}
-              {urgent(
-                "Tele-MANAS · 14416",
-                () => Linking.openURL("tel:14416"),
-                true,
-              )}
-              {urgent("Emergency · 112|आपातकाल · 112|કટોકટી · 112", () =>
-                Linking.openURL("tel:112"),
-              )}
-              {!!user?.data.phone &&
-                urgent("Trusted contact|भरोसेमंद संपर्क|વિશ્વાસુ સંપર્ક", () =>
-                  Linking.openURL("tel:" + user.data.phone),
-                )}
-              {title("Grounding|मन शांत करें|મન શાંત કરો")}
-              {ground.map((s, i) => (
-                <View key={i}>{txt(s)}</View>
-              ))}
+        <View style={{ flex: 1 }}>
+          <ScrollView
+            style={{ flex: 1 }}
+            ref={scroll}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              padding: g.gutter,
+              paddingTop: 10,
+              paddingBottom: 110,
+              gap: 16,
+              maxWidth: 650,
+              width: "100%",
+              alignSelf: "center",
+            }}
+          >
+            <View style={{ ...row, justifyContent: "space-between" }}>
+              {txt("Kinwell", {
+                fontSize: 26,
+                fontWeight: "800",
+                letterSpacing: -1,
+              })}
+              {urgent(help ? "Back|वापस|પાછા" : "Help|मदद|મદદ", () => H(!help))}
             </View>
-          ) : page === "home" ? (
-            <Home
-              {...{
-                user,
-                reconnect: () => run(load),
-                api,
-                run,
-                save,
-                exit,
-                t,
-                txt,
-                title,
-                btn,
-                input,
-                row,
-                card,
-                urgent,
-                help: () => H(true),
-              }}
-            />
-          ) : page === "age" ? (
-            <>
-              <View
-                style={{
-                  ...card,
-                  backgroundColor: "#f9deb6",
-                  paddingVertical: 36,
-                }}
-              >
-                {txt("☀", { fontSize: 56, color: "#ba531c" })}
-                {title("A moment for you.|अपने लिए एक पल।|તમારા માટે એક પળ.")}
-                {txt(
-                  "Small steps for mind and body.|मन और शरीर के लिए छोटे कदम।|મન અને શરીર માટે નાનાં પગલાં.",
+            {!help && (page !== "home" || tab === 5 || senior) && (
+              <>
+                {" "}
+                <View style={row}>
+                  {["English", "हिन्दी", "ગુજરાતી"].map((s, i) =>
+                    btn(
+                      s,
+                      () =>
+                        run(async () => {
+                          await Secure.setItemAsync("lang", String(i));
+                          L(i);
+                        }),
+                      i === lang,
+                      s,
+                      false,
+                      i === lang,
+                    ),
+                  )}
+                </View>
+                <View style={row}>
+                  {btn(
+                    "A+ · Large|बड़ा पाठ|મોટું લખાણ",
+                    () =>
+                      run(async () => {
+                        await Secure.setItemAsync("large", large ? "0" : "1");
+                        G(!large);
+                      }),
+                    large,
+                    "size",
+                    false,
+                    large,
+                  )}
+                  {btn(
+                    "Contrast|कंट्रास्ट|કોન્ટ્રાસ્ટ",
+                    () =>
+                      run(async () => {
+                        await Secure.setItemAsync(
+                          "contrast",
+                          contrast ? "0" : "1",
+                        );
+                        C(!contrast);
+                      }),
+                    contrast,
+                    "contrast",
+                    false,
+                    contrast,
+                  )}
+                </View>
+              </>
+            )}
+            {help ? (
+              <View style={{ ...card, backgroundColor: "#fce1cc" }}>
+                {title("Support in India|भारत में सहायता|ભારતમાં મદદ")}
+                {urgent(
+                  "Tele-MANAS · 14416",
+                  () => Linking.openURL("tel:14416"),
+                  true,
                 )}
+                {urgent("Emergency · 112|आपातकाल · 112|કટોકટી · 112", () =>
+                  Linking.openURL("tel:112"),
+                )}
+                {!!user?.data.phone &&
+                  urgent("Trusted contact|भरोसेमंद संपर्क|વિશ્વાસુ સંપર્ક", () =>
+                    Linking.openURL("tel:" + user.data.phone),
+                  )}
+                {title("Grounding|मन शांत करें|મન શાંત કરો")}
+                {ground.map((s, i) => (
+                  <View key={i}>{txt(s)}</View>
+                ))}
               </View>
-              {txt("Date of birth|जन्म तिथि|જન્મ તારીખ")}
-              {input("YYYY-MM-DD", dob, D, { maxLength: 10 })}
-              {btn(
-                "Continue|आगे|આગળ",
-                () => {
-                  if (
-                    !/^\d{4}-\d\d-\d\d$/.test(dob) ||
-                    isNaN(Date.parse(dob)) ||
-                    new Date(dob).toISOString().slice(0, 10) !== dob ||
-                    Date.parse(dob) > Date.now() + 19800000
-                  )
-                    return Alert.alert("YYYY-MM-DD");
-                  blocked = !band(dob);
-                  if (blocked) D("");
-                  P(blocked ? "blocked" : "register");
-                },
-                true,
-              )}
-              {btn(login, () => P("login"))}
-            </>
-          ) : page === "blocked" ? (
-            title(
-              "Unavailable for this age|इस आयु के लिए उपलब्ध नहीं|આ ઉંમર માટે ઉપલબ્ધ નથી",
-            )
-          ) : page !== "loading" ? (
-            <>
-              {title(page === "login" ? login : join)}
-              {page === "register" && (
-                <Providers
-                  {...{ run, t, txt, btn, input }}
-                  finish={async ({ access_token }) => {
-                    const { session } = await api("external", {
-                      birth: dob,
-                      accessToken: access_token,
-                    });
-                    await Secure.deleteItemAsync("plan");
-                    await Secure.setItemAsync("session", session);
-                    await load();
-                  }}
-                />
-              )}
-              {input("Email|ईमेल|ઇમેઇલ", email, E, {
-                keyboardType: "email-address",
-                autoCapitalize: "none",
-              })}
-              {input("Password (10+)|पासवर्ड (10+)|પાસવર્ડ (10+)", password, W, {
-                secureTextEntry: true,
-              })}
-              {btn(page === "login" ? login : join, auth, true)}
-              {btn(page === "login" ? join : login, () =>
-                P(page === "login" ? "age" : "login"),
-              )}
-            </>
-          ) : null}
-          {busy && txt("…")}
-        </ScrollView>
+            ) : page === "home" ? (
+              <Home
+                {...{
+                  user,
+                  tab,
+                  setTab,
+                  large,
+                  contrast,
+                  scrollTop: () =>
+                    scroll.current?.scrollTo({ y: 0, animated: false }),
+                  reconnect: () => run(load),
+                  api,
+                  run,
+                  save,
+                  exit,
+                  t,
+                  txt,
+                  title,
+                  btn,
+                  input,
+                  row,
+                  card,
+                  urgent,
+                  help: () => H(true),
+                }}
+              />
+            ) : page === "age" ? (
+              <>
+                <Banner>
+                  {title("A moment for you.|अपने लिए एक पल।|તમારા માટે એક પળ.")}
+                  {txt(
+                    "Small steps for mind and body.|मन और शरीर के लिए छोटे कदम।|મન અને શરીર માટે નાનાં પગલાં.",
+                  )}
+                </Banner>
+                {txt("Date of birth|जन्म तिथि|જન્મ તારીખ")}
+                {input("YYYY-MM-DD", dob, D, { maxLength: 10 })}
+                {btn(
+                  "Continue|आगे|આગળ",
+                  () => {
+                    if (
+                      !/^\d{4}-\d\d-\d\d$/.test(dob) ||
+                      isNaN(Date.parse(dob)) ||
+                      new Date(dob).toISOString().slice(0, 10) !== dob ||
+                      Date.parse(dob) > Date.now() + 19800000
+                    )
+                      return Alert.alert("YYYY-MM-DD");
+                    blocked = !band(dob);
+                    if (blocked) D("");
+                    P(blocked ? "blocked" : "register");
+                  },
+                  true,
+                )}
+                {btn(login, () => P("login"))}
+              </>
+            ) : page === "blocked" ? (
+              title(
+                "Unavailable for this age|इस आयु के लिए उपलब्ध नहीं|આ ઉંમર માટે ઉપલબ્ધ નથી",
+              )
+            ) : page !== "loading" ? (
+              <>
+                {title(page === "login" ? login : join)}
+                {page === "register" && (
+                  <Providers
+                    {...{ run, t, txt, btn, input }}
+                    finish={async ({ access_token }) => {
+                      const { session } = await api("external", {
+                        birth: dob,
+                        accessToken: access_token,
+                      });
+                      await Secure.deleteItemAsync("plan");
+                      await Secure.setItemAsync("session", session);
+                      await load();
+                    }}
+                  />
+                )}
+                {input("Email|ईमेल|ઇમેઇલ", email, E, {
+                  keyboardType: "email-address",
+                  autoCapitalize: "none",
+                })}
+                {input(
+                  "Password (10+)|पासवर्ड (10+)|પાસવર્ડ (10+)",
+                  password,
+                  W,
+                  {
+                    secureTextEntry: true,
+                  },
+                )}
+                {btn(page === "login" ? login : join, auth, true)}
+                {btn(page === "login" ? join : login, () =>
+                  P(page === "login" ? "age" : "login"),
+                )}
+              </>
+            ) : null}
+            {busy && txt("…")}
+          </ScrollView>
+          {page === "home" && !help && !senior && !user?.offline && (
+            <View
+              style={{
+                position: "absolute",
+                bottom: 0,
+                left: 0,
+                right: 0,
+                paddingBottom: 9,
+              }}
+            >
+              <Dock {...{ tab, setTab, t, large, disabled: busy }} />
+            </View>
+          )}
+        </View>
       </SafeAreaView>
     </SafeAreaProvider>
   );
