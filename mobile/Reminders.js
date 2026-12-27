@@ -1,3 +1,4 @@
+import steps from "./steps";
 import React, { useState } from "react";
 import { View, Text, Alert, Platform } from "react-native";
 import * as N from "expo-notifications";
@@ -79,6 +80,27 @@ export default function Reminders({
   }
   return (
     <>
+      {txt(
+        "Import today’s steps into your private profile. Zero may mean no access.|आज के कदम निजी प्रोफ़ाइल में जोड़ें। शून्य का मतलब अनुमति नहीं भी हो सकता है।|આજનાં પગલાં ખાનગી પ્રોફાઇલમાં ઉમેરો. શૂન્યનો અર્થ પરવાનગી નથી પણ હોઈ શકે.",
+      )}
+      {btn("Import steps|कदम जोड़ें|પગલાં ઉમેરો", async () => {
+        try {
+          const count = await steps(
+            Platform.OS,
+            Platform.OS === "ios"
+              ? require("react-native-health")
+              : require("react-native-health-connect"),
+          );
+          save({ steps: { ...data.steps, [date]: count } });
+        } catch {
+          Alert.alert(
+            t(
+              "Check health access and device support|स्वास्थ्य अनुमति जाँचें|આરોગ્ય પરવાનગી તપાસો",
+            ),
+          );
+        }
+      })}
+      {data.steps?.[date] != null && txt(String(data.steps[date]))}
       {title("Daily reminders|दैनिक याद|દૈનિક યાદ")}
       {txt(
         "Alerts can be delayed. Use a backup for medicines.|सूचना में देरी हो सकती है। दवा के लिए दूसरा अलार्म रखें।|સૂચના મોડી આવી શકે. દવા માટે બીજું એલાર્મ રાખો.",

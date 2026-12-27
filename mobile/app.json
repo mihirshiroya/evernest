@@ -4,7 +4,10 @@
     "slug": "kinwell",
     "version": "0.1.0",
     "ios": { "bundleIdentifier": "com.evernest.kinwell" },
-    "android": { "package": "com.evernest.kinwell" },
+    "android": {
+      "package": "com.evernest.kinwell",
+      "permissions": ["android.permission.health.READ_STEPS"]
+    },
     "plugins": [
       "expo-secure-store",
       "expo-notifications",
@@ -17,7 +20,16 @@
         {
           "microphonePermission": "Record a voice note for your private journal."
         }
-      ]
+      ],
+      ["expo-build-properties", { "android": { "minSdkVersion": 28 } }],
+      [
+        "react-native-health",
+        {
+          "healthSharePermission": "Read today’s step count when you tap Import steps."
+        }
+      ],
+      "react-native-health-connect",
+      "./withSteps"
     ]
   }
 }

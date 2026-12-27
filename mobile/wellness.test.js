@@ -54,3 +54,27 @@ test("medicine grace period crosses midnight and respects creation and manual lo
     2,
   );
 });
+test("step adapters request read-only access, respect denial and use local midnight", async () => {
+  const steps = require("./steps");
+  const now = new Date(2026, 0, 8, 13);
+  const android = {
+    initialize: async () => true,
+    requestPermission: async () => [],
+    aggregateRecord: async ({ timeRangeFilter: r }) => {
+      assert.equal(r.startTime, new Date(2026, 0, 8).toISOString());
+      return { COUNT_TOTAL: 200 };
+    },
+  };
+  await assert.rejects(steps("android", android), /permission/);
+  android.requestPermission = async (p) => p;
+  assert.equal(await steps("android", android, now), 200);
+  const ios = {
+    Constants: { Permissions: { Steps: "Steps" } },
+    initHealthKit: ({ permissions: p }, cb) => {
+      assert.deepEqual(p, { read: ["Steps"], write: [] });
+      cb();
+    },
+    getStepCount: (o, cb) => cb(null, { value: 98 }),
+  };
+  assert.equal(await steps("ios", ios, now), 98);
+});
