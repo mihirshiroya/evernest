@@ -239,6 +239,8 @@ function App() {
             <Home
               {...{
                 user,
+                api,
+                run,
                 save,
                 exit,
                 t,

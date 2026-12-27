@@ -54,3 +54,54 @@ test("gate, authentication, encrypted storage, conflicts and deletion", async (t
   await post("delete");
   await post("login", creds, 401);
 });
+test("family shares only opted-in status and revokes immediately", async (t) => {
+  const app = await start(require("node:fs").mkdtempSync("/tmp/fam-"));
+  await app.listen(0, "127.0.0.1");
+  t.after(() => app.close());
+  async function req(session, body, status = 200, path = "family") {
+    const r = await fetch((await app.getUrl()) + "/api/" + path, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + session,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    assert.equal(r.status, status);
+    return r.json();
+  }
+  const register = async (email) =>
+    (
+      await req(
+        "",
+        { email, birth: "1950-01-01", password: "testpassword" },
+        200,
+        "register",
+      )
+    ).session;
+  const a = await register("a@example.org"),
+    b = await register("b@example.org");
+  await req(
+    a,
+    { data: { ok: "2026-01-02", journal: "secret" }, rev: 0 },
+    200,
+    "save",
+  );
+  const { code } = await req(a, { action: "invite" });
+  await req(b, { action: "join", code });
+  const list = async () => (await req(b, { action: "list" })).members;
+  assert.equal((await list()).find((m) => m.owner).ok, null);
+  await req(b, { action: "invite" }, 403);
+  await req(a, { action: "share", enabled: true });
+  const members = await list();
+  assert.equal(members.find((m) => m.owner).ok, "2026-01-02");
+  assert.ok(!JSON.stringify(members).includes("secret"));
+  await req(a, { action: "share", enabled: false });
+  assert.equal((await list()).find((m) => m.owner).ok, null);
+  await req(a, {
+    action: "remove",
+    handle: members.find((m) => m.self).handle,
+  });
+  assert.deepEqual(await list(), []);
+  await req(b, { action: "join", code }, 403);
+});

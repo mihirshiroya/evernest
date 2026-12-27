@@ -48,6 +48,7 @@ async function start(dir = ".data") {
  CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,salt TEXT,password BLOB,band TEXT,data TEXT,rev INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS sessions(sid TEXT PRIMARY KEY,id TEXT REFERENCES users ON DELETE CASCADE,expiry INTEGER);`);
   const sql = (s) => db.prepare(s);
+  const family = require("./family")(db, open);
   const app = await NestFactory.create(App, {
     logger: false,
     bodyParser: false,
@@ -130,6 +131,8 @@ async function start(dir = ".data") {
     ).get(sid, Date.now());
     if (!u) return fail(401);
     switch (req.path) {
+      case "/family":
+        return family(u.id, b, res);
       case "/me":
         return res.json({ band: u.band, data: open(u.id, u.data), rev: u.rev });
       case "/save":

@@ -1,3 +1,4 @@
+import Family from "./Family";
 import Reminders from "./Reminders";
 import React from "react";
 import { Alert } from "react-native";
@@ -299,13 +300,17 @@ export default function Home(p) {
     const timer = setInterval(() => F(day()), 15000);
     return () => clearInterval(timer);
   }, []);
-  const Page = [Today, Mind, Reminders, Settings][page];
+  const Page = [Today, Mind, Reminders, Family, Settings][page];
   return (
     <>
       <View style={p.row}>
-        {["Today|आज|આજે", "Mind|मन|મન", "Track|दर्ज करें|નોંધ", "Me|मैं|હું"].map(
-          (s, i) => p.btn(s, () => set(i), page === i),
-        )}
+        {[
+          "Today|आज|આજે",
+          "Mind|मन|મન",
+          "Track|दर्ज करें|નોંધ",
+          "Family|परिवार|પરિવાર",
+          "Me|मैं|હું",
+        ].map((s, i) => p.btn(s, () => set(i), page === i))}
       </View>
       <Page {...p} date={date} key={date} />
     </>
